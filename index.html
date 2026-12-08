@@ -2425,7 +2425,7 @@
       }
 
       async function fetchGeminiWithRetry(url, payload, apiKey, maxRetries) {
-        const retries = typeof maxRetries === 'number' ? maxRetries : 3;
+        const retries = typeof maxRetries === 'number' ? maxRetries : 2;
         let delay = 1000;
         const cleanKey = String(apiKey || '').trim();
 
@@ -2443,12 +2443,25 @@
             return await response.json();
           }
 
+          let apiMessage = '';
+          try {
+            const errBody = await response.json();
+            apiMessage = (errBody && errBody.error && errBody.error.message) ? errBody.error.message : '';
+          } catch (parseErr) {
+            // Ignorera om svaret inte var JSON
+          }
+
           if ((response.status === 429 || response.status >= 500) && attempt < retries) {
             await new Promise(res => setTimeout(res, delay));
             delay *= 2;
             continue;
           }
 
+          if (response.status === 404) {
+            const notFoundErr = new Error('Modellen hittades inte (felkod 404)' + (apiMessage ? ': ' + apiMessage : ''));
+            notFoundErr.status = 404;
+            throw notFoundErr;
+          }
           if (response.status === 400 || response.status === 401 || response.status === 403) {
             throw new Error('Ogiltig API-nyckel eller saknad behörighet (felkod ' + response.status + '). Kontrollera nyckeln längst ned på sidan.');
           }
@@ -2457,6 +2470,64 @@
           }
           throw new Error('Kunde inte kontakta Gemini API (felkod ' + response.status + '). Försök igen.');
         }
+      }
+
+      /**
+       * Provar aktuella Gemini Flash-modeller i tur och ordning så att
+       * kameraavläsningen fungerar oavsett vilken modellversion kontot har tillgång till.
+       */
+      async function callGeminiWithModelFallback(payload, cleanKey) {
+        const candidateUrls = [
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent',
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent',
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
+          'https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-3-flash-preview:generateContent'
+        ];
+
+        let lastNotFoundError = null;
+        for (let i = 0; i < candidateUrls.length; i++) {
+          try {
+            return await fetchGeminiWithRetry(candidateUrls[i], payload, cleanKey, 2);
+          } catch (err) {
+            if (err && err.status === 404) {
+              lastNotFoundError = err;
+              continue;
+            }
+            throw err;
+          }
+        }
+
+        // Sista utväg: hämta tillgängliga modeller direkt från kontots modellista
+        try {
+          const listRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+            method: 'GET',
+            headers: { 'x-goog-api-key': cleanKey }
+          });
+          if (listRes.ok) {
+            const listData = await listRes.json();
+            const models = Array.isArray(listData.models) ? listData.models : [];
+            const flashModel = models.find(m =>
+              m && typeof m.name === 'string' &&
+              m.name.includes('flash') &&
+              !m.name.includes('tts') &&
+              !m.name.includes('image') &&
+              !m.name.includes('audio') &&
+              !m.name.includes('live') &&
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes('generateContent')
+            );
+            if (flashModel) {
+              const dynamicUrl = 'https://generativelanguage.googleapis.com/v1beta/' + flashModel.name + ':generateContent';
+              return await fetchGeminiWithRetry(dynamicUrl, payload, cleanKey, 2);
+            }
+          }
+        } catch (discoverErr) {
+          // Ignorera och kasta det ursprungliga 404-felet nedan
+        }
+
+        throw lastNotFoundError || new Error('Ingen tillgänglig Gemini Flash-modell hittades för denna API-nyckel (felkod 404).');
       }
 
       async function handleImageSelected(e) {
@@ -2526,7 +2597,7 @@
           };
 
           const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-          const result = await fetchGeminiWithRetry(apiUrl, payload, cleanKey, 3);
+          const result = await callGeminiWithModelFallback(payload, cleanKey);
           const rawText = result && result.candidates && result.candidates[0] &&
                           result.candidates[0].content && result.candidates[0].content.parts &&
                           result.candidates[0].content.parts[0] && result.candidates[0].content.parts[0].text;
