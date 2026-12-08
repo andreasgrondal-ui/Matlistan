@@ -7,7 +7,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Matlista">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231D6340'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='%23FFFFFF' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link id="svgFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23278052'/%3E%3Cstop offset='100%25' stop-color='%2314472D'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23g)'/%3E%3Cpath d='M74 34c10-8 22-6 22-6s2 12-6 22c-6 7-16 6-16 6s-2-14 0-22Z' fill='%2386EFAC'/%3E%3Cpath d='M30 54h68l-7 42a10 10 0 0 1-10 8H47a10 10 0 0 1-10-8l-7-42Z' fill='%23FFFFFF'/%3E%3Cpath d='M46 54V44a18 18 0 0 1 36 0v10' fill='none' stroke='%23FFFFFF' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M51 78l9 9 18-19' fill='none' stroke='%231D6340' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link id="pngIcon192" rel="icon" type="image/png" sizes="192x192">
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180">
+  <link id="appManifest" rel="manifest">
   <title>Matlista</title>
   <style>
     /* ==========================================================================
@@ -185,6 +188,44 @@
 
     .key-status-dot.active {
       display: block;
+    }
+
+    /* Sidfot för engångsinställning av API-nyckel */
+    .app-footer {
+      margin-top: 36px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+    }
+
+    .btn-footer-key {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      min-height: 44px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-footer-key:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .btn-footer-key .key-status-dot {
+      position: static;
+      width: 8px;
+      height: 8px;
+      border: none;
+      flex-shrink: 0;
     }
 
     .btn-scan {
@@ -1029,14 +1070,6 @@
         <span id="remainingBadge" class="item-counter-badge">0 kvar</span>
       </div>
       <div class="header-actions">
-        <button type="button" id="openApiKeyBtn" class="btn-icon-header" aria-label="Gemini API-nyckel" title="Gemini API-nyckel">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="7.5" cy="15.5" r="5.5"/>
-            <path d="m21 2-9.6 9.6"/>
-            <path d="m15.5 7.5 3 3L22 7l-3-3"/>
-          </svg>
-          <span id="apiKeyStatusDot" class="key-status-dot" aria-hidden="true"></span>
-        </button>
         <button type="button" id="soundToggleBtn" class="btn-icon-header" aria-label="Ljud på" title="Ljud på/av">
           <svg id="soundIconOn" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
@@ -1109,6 +1142,19 @@
         </div>
       </div>
     </section>
+
+    <!-- Sidfot: API-nyckel för kameraskanning -->
+    <footer class="app-footer">
+      <button type="button" id="openApiKeyBtn" class="btn-footer-key" aria-label="Inställningar för Gemini API-nyckel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="7.5" cy="15.5" r="5.5"/>
+          <path d="m21 2-9.6 9.6"/>
+          <path d="m15.5 7.5 3 3L22 7l-3-3"/>
+        </svg>
+        <span>API-nyckel (kamera)</span>
+        <span id="apiKeyStatusDot" class="key-status-dot" aria-hidden="true"></span>
+      </button>
+    </footer>
   </div>
 
   <!-- ========================================================================
@@ -1182,7 +1228,7 @@
           <div class="form-group" style="margin-bottom: 0;">
             <label for="apiKeyInput" class="form-label">Din API-nyckel</label>
             <div class="input-with-btn">
-              <input type="password" id="apiKeyInput" class="form-input" placeholder="AIza..." autocomplete="off" spellcheck="false">
+              <input type="password" id="apiKeyInput" class="form-input" placeholder="AQ... eller AIza..." autocomplete="off" spellcheck="false">
               <button type="button" id="toggleApiKeyVisBtn" class="btn-secondary" style="white-space: nowrap;">Visa</button>
             </div>
           </div>
@@ -1666,14 +1712,111 @@
         }, 2600);
       }
 
+      /**
+       * Beräknar Damerau-Levenshtein-avståndet mellan två ord
+       * (räknar även omkastade grannbokstäver, t.ex. "falukrov" -> "falukorv", som 1 steg).
+       */
+      function damerauLevenshtein(a, b) {
+        const lenA = a.length;
+        const lenB = b.length;
+        if (lenA === 0) return lenB;
+        if (lenB === 0) return lenA;
+
+        const d = [];
+        for (let i = 0; i <= lenA; i++) {
+          d[i] = [i];
+        }
+        for (let j = 0; j <= lenB; j++) {
+          d[0][j] = j;
+        }
+
+        for (let i = 1; i <= lenA; i++) {
+          for (let j = 1; j <= lenB; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            d[i][j] = Math.min(
+              d[i - 1][j] + 1,
+              d[i][j - 1] + 1,
+              d[i - 1][j - 1] + cost
+            );
+            if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+              d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+            }
+          }
+        }
+        return d[lenA][lenB];
+      }
+
+      /**
+       * Letar upp närmaste kända matvaruord vid mindre stavfel.
+       * Kräver samma begynnelsebokstav och liten längdskillnad för att undvika felrättning.
+       */
+      function findClosestKeywordMatch(word) {
+        const clean = word.toLowerCase();
+        if (clean.length < 4 || !/^[a-zåäö]+$/i.test(clean)) return null;
+
+        let exactMatch = false;
+        let bestMatch = null;
+        const maxDist = clean.length >= 8 ? 2 : 1;
+
+        for (let i = 0; i < KEYWORD_RULES.length; i++) {
+          const rule = KEYWORD_RULES[i];
+          for (let j = 0; j < rule.keywords.length; j++) {
+            const kw = rule.keywords[j].trim();
+            if (kw.includes(' ')) continue;
+            if (kw === clean) {
+              exactMatch = true;
+              break;
+            }
+            if (kw[0] !== clean[0]) continue;
+            if (Math.abs(kw.length - clean.length) > 1) continue;
+
+            const dist = damerauLevenshtein(clean, kw);
+            if (dist <= maxDist && (!bestMatch || dist < bestMatch.dist)) {
+              bestMatch = { keyword: kw, category: rule.category, dist: dist };
+            }
+          }
+          if (exactMatch) return null;
+        }
+
+        return bestMatch;
+      }
+
+      /**
+       * Rättar uppenbara stavfel i manuellt inmatade varunamn utifrån kända matvaror.
+       */
+      function autoCorrectItemName(rawName) {
+        const trimmed = String(rawName || '').trim();
+        if (!trimmed) return '';
+
+        const corrected = trimmed.replace(/[a-zåäö]+/gi, function (word) {
+          const match = findClosestKeywordMatch(word);
+          if (!match) return word;
+          if (word[0] === word[0].toUpperCase()) {
+            return match.keyword.charAt(0).toUpperCase() + match.keyword.slice(1);
+          }
+          return match.keyword;
+        });
+
+        return corrected.charAt(0).toUpperCase() + corrected.slice(1);
+      }
+
       function categorizeItem(text) {
         const normalized = String(text || '').toLowerCase().trim();
+        // 1. Direkt träff mot nyckelordsregistret
         for (let i = 0; i < KEYWORD_RULES.length; i++) {
           const rule = KEYWORD_RULES[i];
           for (let j = 0; j < rule.keywords.length; j++) {
             if (normalized.includes(rule.keywords[j])) {
               return rule.category;
             }
+          }
+        }
+        // 2. Snällare matchning mot enskilda ord vid stavfel
+        const words = normalized.match(/[a-zåäö]+/gi) || [];
+        for (let i = 0; i < words.length; i++) {
+          const fuzzy = findClosestKeywordMatch(words[i]);
+          if (fuzzy) {
+            return fuzzy.category;
           }
         }
         return 'Övrigt';
@@ -1985,8 +2128,10 @@
         const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
         if (parts.length === 0) return;
 
+        const addedNames = [];
         parts.forEach(part => {
-          const formatted = part.charAt(0).toUpperCase() + part.slice(1);
+          const formatted = autoCorrectItemName(part);
+          addedNames.push(formatted);
           items.push({
             id: generateId(),
             name: formatted,
@@ -1998,7 +2143,7 @@
         addInput.value = '';
         saveState();
         render();
-        showToast(parts.length === 1 ? 'La till "' + parts[0] + '"' : 'La till ' + parts.length + ' varor');
+        showToast(addedNames.length === 1 ? 'La till "' + addedNames[0] + '"' : 'La till ' + addedNames.length + ' varor');
       });
 
       mainListContainer.addEventListener('click', function (e) {
@@ -2280,13 +2425,18 @@
         });
       }
 
-      async function fetchGeminiWithRetry(url, payload, maxRetries) {
+      async function fetchGeminiWithRetry(url, payload, apiKey, maxRetries) {
         const retries = typeof maxRetries === 'number' ? maxRetries : 3;
         let delay = 1000;
+        const cleanKey = String(apiKey || '').trim();
+
         for (let attempt = 0; attempt <= retries; attempt++) {
           const response = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': cleanKey
+            },
             body: JSON.stringify(payload)
           });
 
@@ -2301,9 +2451,12 @@
           }
 
           if (response.status === 400 || response.status === 401 || response.status === 403) {
-            throw new Error('Ogiltig API-nyckel eller saknad behörighet. Kontrollera nyckeln via nyckelikonen.');
+            throw new Error('Ogiltig API-nyckel eller saknad behörighet (felkod ' + response.status + '). Kontrollera nyckeln längst ned på sidan.');
           }
-          throw new Error('Kunde inte kontakta Gemini API (felkod ' + response.status + ').');
+          if (response.status === 429) {
+            throw new Error('För många förfrågningar just nu (felkod 429). Vänta en stund och försök igen.');
+          }
+          throw new Error('Kunde inte kontakta Gemini API (felkod ' + response.status + '). Försök igen.');
         }
       }
 
@@ -2311,7 +2464,8 @@
         const file = e.target.files && e.target.files[0];
         if (!file) return;
 
-        if (!savedApiKey) {
+        const cleanKey = savedApiKey.trim();
+        if (!cleanKey) {
           closeModal(scanModal);
           showToast('Lägg in din Gemini API-nyckel först');
           openApiKeyModal();
@@ -2330,6 +2484,7 @@
           const systemPrompt = [
             'Du är en expert på att läsa handskrivna och tryckta svenska inköpslistor och matlistor.',
             'Läs av all text i bilden och plocka ut varje enskild vara (behåll gärna mängd/antal, t.ex. "2 liter mjölk" eller "4 kg potatis").',
+            'Rätta alltid uppenbara stavfel, slarvig handstil och förkortningar till korrekt stavade svenska varunamn med stor begynnelsebokstav (t.ex. "mjök" -> "Mjölk", "kykligfärs" -> "Kycklingfärs", "2l yogert" -> "2 l yoghurt").',
             'Klassificera varje vara i EXAKT en av följande 9 svenska butiksavdelningar:',
             DEFAULT_CATEGORIES.map(c => '- "' + c + '"').join('\n'),
             'Regler: Läsk, öl, julmust, vatten, saft, cider och energidryck ska alltid läggas i "Dryck". Frysta varor ska alltid läggas i "Fryst". Torkad frukt och nötter ska läggas i "Torrvaror & Skafferi".',
@@ -2371,8 +2526,8 @@
             }
           };
 
-          const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(savedApiKey);
-          const result = await fetchGeminiWithRetry(apiUrl, payload, 3);
+          const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+          const result = await fetchGeminiWithRetry(apiUrl, payload, cleanKey, 3);
           const rawText = result && result.candidates && result.candidates[0] &&
                           result.candidates[0].content && result.candidates[0].content.parts &&
                           result.candidates[0].content.parts[0] && result.candidates[0].content.parts[0].text;
@@ -2495,12 +2650,135 @@
       });
 
       /* ========================================================================
+         APP-IKON & MANIFEST (ISOLERAT OCH 100 % SÄKERT)
+         ======================================================================== */
+      function drawRoundedRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function renderAppIconPng(size) {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
+
+        const s = size / 512;
+
+        // Heltäckande smaragdgrön gradient (passar Samsungs squircle-ikoner utan vita kanter)
+        const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+        bgGrad.addColorStop(0, '#298656');
+        bgGrad.addColorStop(0.55, '#1D6340');
+        bgGrad.addColorStop(1, '#124029');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Mjuk ljusglans uppe till vänster
+        const glow = ctx.createRadialGradient(140 * s, 120 * s, 10 * s, 180 * s, 160 * s, 300 * s);
+        glow.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+        glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, size, size);
+
+        // Grönt färskt blad som sticker upp bakom korgen
+        ctx.save();
+        ctx.fillStyle = '#86EFAC';
+        ctx.beginPath();
+        ctx.moveTo(295 * s, 195 * s);
+        ctx.quadraticCurveTo(300 * s, 118 * s, 382 * s, 112 * s);
+        ctx.quadraticCurveTo(385 * s, 188 * s, 312 * s, 206 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Korgens handtag
+        ctx.save();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 24 * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(256 * s, 212 * s, 68 * s, Math.PI, 0, false);
+        ctx.stroke();
+        ctx.restore();
+
+        // Själva varukorgen i krispigt vitt med mjuk skugga
+        ctx.save();
+        ctx.shadowColor = 'rgba(10, 35, 22, 0.28)';
+        ctx.shadowBlur = 22 * s;
+        ctx.shadowOffsetY = 10 * s;
+        ctx.fillStyle = '#FFFFFF';
+        drawRoundedRectPath(ctx, 126 * s, 212 * s, 260 * s, 184 * s, 36 * s);
+        ctx.fill();
+        ctx.restore();
+
+        // Tydlig grön bock inuti varukorgen
+        ctx.save();
+        ctx.strokeStyle = '#1D6340';
+        ctx.lineWidth = 28 * s;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(202 * s, 304 * s);
+        ctx.lineTo(242 * s, 344 * s);
+        ctx.lineTo(316 * s, 266 * s);
+        ctx.stroke();
+        ctx.restore();
+
+        return canvas.toDataURL('image/png');
+      }
+
+      function setupAppIconAndManifest() {
+        try {
+          const icon192 = renderAppIconPng(192);
+          const icon512 = renderAppIconPng(512);
+          if (!icon192 || !icon512) return;
+
+          const pngLink = document.getElementById('pngIcon192');
+          const appleLink = document.getElementById('appleTouchIcon');
+          const manifestLink = document.getElementById('appManifest');
+
+          if (pngLink) pngLink.href = icon192;
+          if (appleLink) appleLink.href = icon192;
+
+          if (manifestLink) {
+            const manifestData = {
+              name: 'Matlista',
+              short_name: 'Matlista',
+              description: 'Smart inköpslista sorterad efter butiksordning',
+              start_url: window.location.href.split('#')[0],
+              display: 'standalone',
+              background_color: '#F4F7F4',
+              theme_color: '#1D6340',
+              icons: [
+                { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' }
+              ]
+            };
+            manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestData));
+          }
+        } catch (err) {
+          // Tyst skydd: om något blockeras i webbläsaren påverkas aldrig själva listan
+        }
+      }
+
+      /* ========================================================================
          INITIERING
          ======================================================================== */
       loadState();
       updateSoundButtonUI();
       updateApiKeyStatusUI();
       render();
+      setupAppIconAndManifest();
     })();
   </script>
 </body>
