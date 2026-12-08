@@ -1356,15 +1356,6 @@
           </button>
         </div>
 
-        <!-- Steg 2: Laddar -->
-        <div id="scanStepLoading" class="scan-loading">
-          <div class="spinner" aria-hidden="true"></div>
-          <div>
-            <strong id="scanLoadingText" style="display: block; margin-bottom: 4px;">Läser av din lista...</strong>
-            <span style="font-size: 0.9rem; color: var(--text-secondary);">Identifierar varor och butiksavdelningar</span>
-          </div>
-        </div>
-
         <!-- Steg 3: Förhandsgranskning -->
         <div id="scanStepPreview" style="display: none;">
           <p style="margin: 0 0 12px; font-size: 0.9rem; color: var(--text-secondary);">
@@ -2678,11 +2669,11 @@
           }
         }
 
-        // Generös tidsgräns (65 sek) så att även långsamma mobilnät hinner svara färdigt
+        // Tidsgräns per försök (25 sek) så att appen hinner växla reservmodell vid segt svar
         const timeoutId = controller ? setTimeout(() => {
           timedOut = true;
           controller.abort();
-        }, 65000) : null;
+        }, 25000) : null;
 
         let response;
         try {
@@ -2699,7 +2690,9 @@
           if (timeoutId) clearTimeout(timeoutId);
           if (parentSignal) parentSignal.removeEventListener('abort', onParentAbort);
           if (timedOut) {
-            throw new Error('Avläsningen tog längre tid än 65 sekunder. Kontrollera mobiluppkopplingen och försök igen.');
+            const timeoutErr = new Error('Modellen svarade för långsamt.');
+            timeoutErr.isTransient = true;
+            throw timeoutErr;
           }
           if (fetchErr && fetchErr.name === 'AbortError') {
             const abortErr = new Error('Avläsningen avbröts.');
@@ -2736,22 +2729,64 @@
           throw badReqErr;
         }
         if (response.status === 401 || response.status === 403) {
-          throw new Error('Ogiltig API-nyckel eller saknad behörighet (felkod ' + response.status + '). Kontrollera nyckeln längst ned på sidan.');
+          const authErr = new Error('Ogiltig API-nyckel eller saknad behörighet (felkod ' + response.status + '). Kontrollera nyckeln längst ned på sidan.');
+          authErr.status = response.status;
+          throw authErr;
         }
         if (response.status === 429) {
-          throw new Error('För många förfrågningar just nu (felkod 429). Vänta några sekunder och försök igen.');
+          const rateErr = new Error('För många förfrågningar just nu (felkod 429). Vänta några sekunder och försök igen.');
+          rateErr.status = 429;
+          rateErr.isTransient = true;
+          throw rateErr;
         }
-        throw new Error('Kunde inte kontakta Gemini API (felkod ' + response.status + '). Försök igen.');
+        if (response.status === 500 || response.status === 502 || response.status === 503 || response.status === 504) {
+          const busyErr = new Error('Googles AI-server är tillfälligt överbelastad (felkod ' + response.status + '). Vänta en liten stund och försök igen.');
+          busyErr.status = response.status;
+          busyErr.isTransient = true;
+          throw busyErr;
+        }
+
+        const genericErr = new Error('Kunde inte kontakta Gemini API (felkod ' + response.status + '). Försök igen.');
+        genericErr.status = response.status;
+        throw genericErr;
+      }
+
+      function sleepWithAbort(ms, signal) {
+        return new Promise((resolve, reject) => {
+          if (signal && signal.aborted) {
+            const abortErr = new Error('Avläsningen avbröts.');
+            abortErr.isUserAbort = true;
+            reject(abortErr);
+            return;
+          }
+          const timer = setTimeout(() => {
+            if (signal) signal.removeEventListener('abort', onAbort);
+            resolve();
+          }, ms);
+          function onAbort() {
+            clearTimeout(timer);
+            const abortErr = new Error('Avläsningen avbröts.');
+            abortErr.isUserAbort = true;
+            reject(abortErr);
+          }
+          if (signal) {
+            signal.addEventListener('abort', onAbort, { once: true });
+          }
+        });
       }
 
       /**
-       * Provar de snabbaste Gemini Flash-modellerna med rätt inställningar per modell
-       * utan att fastna i långsamt djuptänkande.
+       * Provar de snabbaste Gemini Flash-modellerna med automatisk växling
+       * vid 404 eller tillfällig överbelastning (503/500/502/504/429).
        */
       async function callGeminiWithModelFallback(basePayload, cleanKey, signal) {
         const candidates = [
           {
             url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
+            thinkingConfig: { thinkingBudget: 0 }
+          },
+          {
+            url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
             thinkingConfig: { thinkingBudget: 0 }
           },
           {
@@ -2790,7 +2825,7 @@
           }
         }
 
-        let lastNotFoundError = null;
+        let lastRecoverableError = null;
         for (let i = 0; i < candidates.length; i++) {
           if (signal && signal.aborted) {
             const abortErr = new Error('Avläsningen avbröts.');
@@ -2800,8 +2835,16 @@
           try {
             return await tryUrlWithConfig(candidates[i].url, candidates[i].thinkingConfig);
           } catch (err) {
-            if (err && err.status === 404) {
-              lastNotFoundError = err;
+            if (err && err.isUserAbort) throw err;
+
+            if (err && (err.status === 404 || err.isTransient)) {
+              lastRecoverableError = err;
+              if (err.isTransient && i < candidates.length - 1) {
+                if (scanLoadingText) {
+                  scanLoadingText.textContent = 'AI-servern är upptagen, provar reservmodell...';
+                }
+                await sleepWithAbort(1000, signal);
+              }
               continue;
             }
             throw err;
@@ -2839,10 +2882,10 @@
             }
           }
         } catch (discoverErr) {
-          // Ignorera och kasta det ursprungliga 404-felet nedan
+          if (discoverErr && discoverErr.isUserAbort) throw discoverErr;
         }
 
-        throw lastNotFoundError || new Error('Ingen tillgänglig Gemini Flash-modell hittades för denna API-nyckel (felkod 404).');
+        throw lastRecoverableError || new Error('Ingen tillgänglig Gemini Flash-modell svarade just nu. Försök igen om en stund.');
       }
 
       function parseItemsFromGeminiResponse(result) {
