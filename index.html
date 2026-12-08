@@ -1286,7 +1286,7 @@
         <div id="scanStepLoading" class="scan-loading">
           <div class="spinner" aria-hidden="true"></div>
           <div>
-            <strong style="display: block; margin-bottom: 4px;">Läser av din lista...</strong>
+            <strong id="scanLoadingText" style="display: block; margin-bottom: 4px;">Läser av din lista...</strong>
             <span style="font-size: 0.9rem; color: var(--text-secondary);">Identifierar varor och butiksavdelningar</span>
           </div>
         </div>
@@ -1583,6 +1583,7 @@
       const scanError = document.getElementById('scanError');
       const scanStepPick = document.getElementById('scanStepPick');
       const scanStepLoading = document.getElementById('scanStepLoading');
+      const scanLoadingText = document.getElementById('scanLoadingText');
       const scanStepPreview = document.getElementById('scanStepPreview');
       const scanPreviewList = document.getElementById('scanPreviewList');
       const scanModalFooter = document.getElementById('scanModalFooter');
@@ -2425,19 +2426,33 @@
       }
 
       async function fetchGeminiWithRetry(url, payload, apiKey, maxRetries) {
-        const retries = typeof maxRetries === 'number' ? maxRetries : 2;
-        let delay = 1000;
+        const retries = typeof maxRetries === 'number' ? maxRetries : 1;
+        let delay = 900;
         const cleanKey = String(apiKey || '').trim();
 
         for (let attempt = 0; attempt <= retries; attempt++) {
-          const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': cleanKey
-            },
-            body: JSON.stringify(payload)
-          });
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timeoutId = controller ? setTimeout(() => controller.abort(), 20000) : null;
+
+          let response;
+          try {
+            response = await fetch(url, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': cleanKey
+              },
+              body: JSON.stringify(payload),
+              signal: controller ? controller.signal : undefined
+            });
+          } catch (fetchErr) {
+            if (timeoutId) clearTimeout(timeoutId);
+            if (fetchErr && fetchErr.name === 'AbortError') {
+              throw new Error('Avläsningen tog för lång tid (tidsgräns 20 sek). Kontrollera uppkopplingen och försök igen.');
+            }
+            throw fetchErr;
+          }
+          if (timeoutId) clearTimeout(timeoutId);
 
           if (response.ok) {
             return await response.json();
@@ -2462,7 +2477,13 @@
             notFoundErr.status = 404;
             throw notFoundErr;
           }
-          if (response.status === 400 || response.status === 401 || response.status === 403) {
+          if (response.status === 400) {
+            const badReqErr = new Error('Felaktigt anrop eller ogiltig API-nyckel (felkod 400)' + (apiMessage ? ': ' + apiMessage : ''));
+            badReqErr.status = 400;
+            badReqErr.apiMessage = apiMessage;
+            throw badReqErr;
+          }
+          if (response.status === 401 || response.status === 403) {
             throw new Error('Ogiltig API-nyckel eller saknad behörighet (felkod ' + response.status + '). Kontrollera nyckeln längst ned på sidan.');
           }
           if (response.status === 429) {
@@ -2473,23 +2494,34 @@
       }
 
       /**
-       * Provar aktuella Gemini Flash-modeller i tur och ordning så att
-       * kameraavläsningen fungerar oavsett vilken modellversion kontot har tillgång till.
+       * Provar aktuella Gemini Flash-modeller i tur och ordning med snabbavläsning.
        */
       async function callGeminiWithModelFallback(payload, cleanKey) {
         const candidateUrls = [
           'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
           'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent',
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent',
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
-          'https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-3-flash-preview:generateContent'
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent'
         ];
+
+        async function sendWithFallbackConfig(url) {
+          try {
+            return await fetchGeminiWithRetry(url, payload, cleanKey, 1);
+          } catch (err) {
+            if (err && err.status === 400 && payload.generationConfig && payload.generationConfig.thinkingConfig) {
+              const fallbackPayload = Object.assign({}, payload, {
+                generationConfig: Object.assign({}, payload.generationConfig)
+              });
+              delete fallbackPayload.generationConfig.thinkingConfig;
+              return await fetchGeminiWithRetry(url, fallbackPayload, cleanKey, 1);
+            }
+            throw err;
+          }
+        }
 
         let lastNotFoundError = null;
         for (let i = 0; i < candidateUrls.length; i++) {
           try {
-            return await fetchGeminiWithRetry(candidateUrls[i], payload, cleanKey, 2);
+            return await sendWithFallbackConfig(candidateUrls[i]);
           } catch (err) {
             if (err && err.status === 404) {
               lastNotFoundError = err;
@@ -2520,7 +2552,7 @@
             );
             if (flashModel) {
               const dynamicUrl = 'https://generativelanguage.googleapis.com/v1beta/' + flashModel.name + ':generateContent';
-              return await fetchGeminiWithRetry(dynamicUrl, payload, cleanKey, 2);
+              return await sendWithFallbackConfig(dynamicUrl);
             }
           }
         } catch (discoverErr) {
@@ -2546,10 +2578,12 @@
         scanStepPick.style.display = 'none';
         scanStepPreview.style.display = 'none';
         scanModalFooter.style.display = 'none';
+        if (scanLoadingText) scanLoadingText.textContent = 'Förbereder bild...';
         scanStepLoading.classList.add('active');
 
         try {
-          const compressed = await compressImageToBase64(file, 1200, 0.82);
+          const compressed = await compressImageToBase64(file, 960, 0.72);
+          if (scanLoadingText) scanLoadingText.textContent = 'Läser av varor med AI...';
 
           const systemPrompt = [
             'Du är en expert på att läsa handskrivna och tryckta svenska inköpslistor och matlistor.',
@@ -2578,6 +2612,9 @@
               ]
             }],
             generationConfig: {
+              thinkingConfig: {
+                thinkingBudget: 0
+              },
               responseMimeType: 'application/json',
               responseSchema: {
                 type: 'ARRAY',
@@ -2596,7 +2633,6 @@
             }
           };
 
-          const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
           const result = await callGeminiWithModelFallback(payload, cleanKey);
           const rawText = result && result.candidates && result.candidates[0] &&
                           result.candidates[0].content && result.candidates[0].content.parts &&
