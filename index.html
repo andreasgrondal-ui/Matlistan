@@ -1768,19 +1768,14 @@
       <form id="apiKeyForm">
         <div class="modal-body">
           <p style="margin: 0 0 14px; font-size: 0.9rem; color: var(--text-secondary);">
-            För att läsa av handskrivna eller tryckta matlistor och recept med kameran används Google Gemini. Din nyckel sparas enbart lokalt på din enhet (stödjer både <code>AQ.</code>- och <code>AIza</code>-nycklar).
+            För att läsa av handskrivna eller tryckta matlistor och recept med kameran används Google Gemini. Varje användare lägger in <strong>sin egen</strong> API-nyckel som sparas enbart lokalt på den egna enheten och använder användarens egna tokens.
           </p>
           <div class="form-group" style="margin-bottom: 0;">
-            <label for="apiKeyInput" class="form-label">Din Gemini API-nyckel</label>
+            <label for="apiKeyInput" class="form-label">Din personliga Gemini API-nyckel</label>
             <div class="input-with-btn">
               <input type="password" id="apiKeyInput" class="form-input" placeholder="Klistra in AQ.... eller AIza..." autocomplete="off">
               <button type="button" id="toggleApiKeyVisBtn" class="btn-secondary" style="padding: 0 12px;">Visa</button>
             </div>
-          </div>
-          <div id="copyApiKeyRow" style="display: none; margin-top: 12px;">
-            <button type="button" id="copyApiKeyBtn" class="btn-secondary" style="width: 100%; min-height: 42px; font-size: 0.88rem;">
-              Kopiera nyckel (för att dela inom familjen)
-            </button>
           </div>
         </div>
         <div class="modal-footer" style="justify-content: space-between;">
@@ -2420,8 +2415,6 @@
       const apiKeyForm = document.getElementById('apiKeyForm');
       const apiKeyInput = document.getElementById('apiKeyInput');
       const toggleApiKeyVisBtn = document.getElementById('toggleApiKeyVisBtn');
-      const copyApiKeyRow = document.getElementById('copyApiKeyRow');
-      const copyApiKeyBtn = document.getElementById('copyApiKeyBtn');
       const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
 
       const cameraInput = document.getElementById('cameraInput');
@@ -3769,7 +3762,7 @@
       }
 
       async function callGeminiWithModelFallback(parts, signal) {
-        const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+        const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash-lite'];
         let lastError = null;
 
         for (const model of models) {
@@ -3777,12 +3770,14 @@
             const endpoint =
               'https://generativelanguage.googleapis.com/v1beta/models/' +
               encodeURIComponent(model) +
-              ':generateContent?key=' +
-              encodeURIComponent(geminiApiKey);
+              ':generateContent';
 
             const response = await fetch(endpoint, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': geminiApiKey
+              },
               signal,
               body: JSON.stringify({
                 contents: [{ parts }],
@@ -3933,9 +3928,8 @@
         if (!geminiApiKey) {
           closeModal('scanModal');
           apiKeyInput.value = '';
-          copyApiKeyRow.style.display = 'none';
           openModal('apiKeyModal');
-          showToast('Lägg först in din Gemini API-nyckel');
+          showToast('Lägg först in din egen Gemini API-nyckel');
           return;
         }
 
@@ -4068,7 +4062,6 @@
         apiKeyInput.value = geminiApiKey;
         apiKeyInput.type = 'password';
         toggleApiKeyVisBtn.textContent = 'Visa';
-        copyApiKeyRow.style.display = geminiApiKey ? 'block' : 'none';
         openModal('apiKeyModal');
       });
 
@@ -4076,16 +4069,6 @@
         const isPass = apiKeyInput.type === 'password';
         apiKeyInput.type = isPass ? 'text' : 'password';
         toggleApiKeyVisBtn.textContent = isPass ? 'Dölj' : 'Visa';
-      });
-
-      copyApiKeyBtn.addEventListener('click', () => {
-        const val = apiKeyInput.value.trim() || geminiApiKey;
-        if (!val) return;
-        if (copyTextSilently(val)) {
-          showToast('API-nyckeln kopierad');
-        } else {
-          showToast('Kunde inte kopiera nyckeln');
-        }
       });
 
       apiKeyForm.addEventListener('submit', evt => {
