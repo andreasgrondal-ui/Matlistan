@@ -1051,7 +1051,9 @@
       padding-top: 16px;
       border-top: 1px solid var(--border);
       display: flex;
+      flex-wrap: wrap;
       justify-content: center;
+      gap: 8px;
     }
 
     .btn-footer-key {
@@ -1652,8 +1654,11 @@
         <div class="checked-footer">
           <button type="button" id="clearCheckedBtn" class="btn-clear-checked">Rensa avbockade</button>
         </div>
+      </div>
+    </section>
+
     <!-- Sidfot: API-nyckel & versionskontroll längst ned på sidan -->
-    <footer class="app-footer" style="flex-wrap: wrap; gap: 8px;">
+    <footer class="app-footer">
       <button type="button" id="openKeyBtn" class="btn-footer-key" aria-label="Inställningar för Gemini API-nyckel">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
@@ -1662,7 +1667,7 @@
         <span class="key-status-dot" aria-hidden="true"></span>
       </button>
       <button type="button" id="forceReloadAppBtn" class="btn-footer-key" aria-label="Ladda om senaste versionen av appen" title="Hämta senaste versionen utan cache">
-        <span>Uppdatera (v2.4)</span>
+        <span>Uppdatera (v2.5)</span>
       </button>
     </footer>
   </div>
@@ -2395,6 +2400,7 @@
       const clearCheckedBtn = document.getElementById('clearCheckedBtn');
       const openKeyBtn = document.getElementById('openKeyBtn');
       const forceReloadAppBtn = document.getElementById('forceReloadAppBtn');
+
       /* Modaler & kontroller */
       const storeProfileSelect = document.getElementById('storeProfileSelect');
       const newStoreForm = document.getElementById('newStoreForm');
@@ -4079,8 +4085,20 @@
         showToast('Lade till ' + added + ' varor i listan');
       });
 
-      forceReloadAppBtn.addEventListener('click', () => {
+      forceReloadAppBtn.addEventListener('click', async () => {
         showToast('Hämtar senaste versionen...');
+        try {
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.unregister()));
+          }
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+        } catch (err) {
+          /* Ignorera cache-rensningsfel */
+        }
         const cleanPath = window.location.pathname;
         window.location.replace(cleanPath + '?v=' + Date.now());
       });
