@@ -1652,17 +1652,17 @@
         <div class="checked-footer">
           <button type="button" id="clearCheckedBtn" class="btn-clear-checked">Rensa avbockade</button>
         </div>
-      </div>
-    </section>
-
-    <!-- Sidfot: API-nyckel placering längst ned på sidan -->
-    <footer class="app-footer">
+    <!-- Sidfot: API-nyckel & versionskontroll längst ned på sidan -->
+    <footer class="app-footer" style="flex-wrap: wrap; gap: 8px;">
       <button type="button" id="openKeyBtn" class="btn-footer-key" aria-label="Inställningar för Gemini API-nyckel">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
         </svg>
         <span>API-nyckel (kamera)</span>
         <span class="key-status-dot" aria-hidden="true"></span>
+      </button>
+      <button type="button" id="forceReloadAppBtn" class="btn-footer-key" aria-label="Ladda om senaste versionen av appen" title="Hämta senaste versionen utan cache">
+        <span>Uppdatera (v2.4)</span>
       </button>
     </footer>
   </div>
@@ -2394,7 +2394,7 @@
       const checkedListContainer = document.getElementById('checkedListContainer');
       const clearCheckedBtn = document.getElementById('clearCheckedBtn');
       const openKeyBtn = document.getElementById('openKeyBtn');
-
+      const forceReloadAppBtn = document.getElementById('forceReloadAppBtn');
       /* Modaler & kontroller */
       const storeProfileSelect = document.getElementById('storeProfileSelect');
       const newStoreForm = document.getElementById('newStoreForm');
@@ -4072,9 +4072,17 @@
           return;
         }
         const added = addItemsToCurrentList(selectedItems);
+        checkedSection.classList.remove('open');
+        checkedToggleBtn.setAttribute('aria-expanded', 'false');
         closeModal('scanModal');
         resetScanModalState();
         showToast('Lade till ' + added + ' varor i listan');
+      });
+
+      forceReloadAppBtn.addEventListener('click', () => {
+        showToast('Hämtar senaste versionen...');
+        const cleanPath = window.location.pathname;
+        window.location.replace(cleanPath + '?v=' + Date.now());
       });
 
       /* ========================================================================
