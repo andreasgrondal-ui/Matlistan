@@ -3026,17 +3026,29 @@
 
         let addedCount = 0;
         parsedEntries.forEach(entry => {
-          const clean = normalizeItem(entry);
-          /* Slå ihop om exakt samma aktiva vara med samma mängd redan finns */
-          const existing = list.items.find(
+          const clean = normalizeItem({ ...entry, checked: false });
+          /* 1. Slå ihop om exakt samma aktiva vara redan finns i listan */
+          const existingActive = list.items.find(
             i => !i.checked &&
                  i.name.toLowerCase() === clean.name.toLowerCase() &&
                  i.amount.toLowerCase() === clean.amount.toLowerCase()
           );
-          if (existing) {
-            existing.quantity = Math.min(99, existing.quantity + clean.quantity);
+          if (existingActive) {
+            existingActive.quantity = Math.min(99, existingActive.quantity + clean.quantity);
           } else {
-            list.items.push(clean);
+            /* 2. Om varan låg nere under Avbockade varor: återställ den till aktiv i stället */
+            const existingChecked = list.items.find(
+              i => i.checked &&
+                   i.name.toLowerCase() === clean.name.toLowerCase() &&
+                   i.amount.toLowerCase() === clean.amount.toLowerCase()
+            );
+            if (existingChecked) {
+              existingChecked.checked = false;
+              existingChecked.quantity = clean.quantity;
+              existingChecked.category = clean.category;
+            } else {
+              list.items.push(clean);
+            }
           }
           addedCount++;
         });
@@ -3858,7 +3870,7 @@
               quantity: qty,
               amount: cleanAmount,
               category,
-              checked: true
+              selected: true
             };
           })
           .filter(Boolean);
@@ -3881,7 +3893,7 @@
 
           return (
             '<div class="scan-preview-card" data-draft-idx="' + idx + '">' +
-              '<input type="checkbox" class="scan-preview-checkbox" data-draft-toggle="1"' + (item.checked ? ' checked' : '') + ' aria-label="Välj ' + escapeHtml(item.name) + '">' +
+              '<input type="checkbox" class="scan-preview-checkbox" data-draft-toggle="1"' + (item.selected ? ' checked' : '') + ' aria-label="Välj ' + escapeHtml(item.name) + '">' +
               '<div class="scan-preview-fields">' +
                 '<input type="text" class="form-input" data-draft-field="name" value="' + escapeHtml(item.name) + '" placeholder="Varans namn">' +
                 '<div class="scan-preview-subrow">' +
@@ -3902,7 +3914,7 @@
         if (!scannedDraftItems[idx]) return;
 
         if (evt.target.hasAttribute('data-draft-toggle')) {
-          scannedDraftItems[idx].checked = evt.target.checked;
+          scannedDraftItems[idx].selected = evt.target.checked;
           return;
         }
         const field = evt.target.getAttribute('data-draft-field');
@@ -4043,13 +4055,23 @@
         resetScanModalState();
       });
 
-      scanConfirmBtn.addEventListener('click', () => {
-        const selected = scannedDraftItems.filter(i => i.checked && i.name.trim());
-        if (selected.length === 0) {
+      scanConfirmBtn.addEventListener('click', evt => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        const selectedItems = scannedDraftItems
+          .filter(i => i.selected && i.name.trim())
+          .map(i => ({
+            name: i.name,
+            quantity: i.quantity,
+            amount: i.amount,
+            category: i.category,
+            checked: false
+          }));
+        if (selectedItems.length === 0) {
           showToast('Välj minst en vara att lägga till');
           return;
         }
-        const added = addItemsToCurrentList(selected);
+        const added = addItemsToCurrentList(selectedItems);
         closeModal('scanModal');
         resetScanModalState();
         showToast('Lade till ' + added + ' varor i listan');
