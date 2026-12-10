@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="theme-color" content="#1B5E3A" />
+  <meta name="application-name" content="Matlistan" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Matlista" />
+  <meta name="apple-mobile-web-app-title" content="Matlistan" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231B5E3A'/%3E%3Cpath d='M22 24v-4a10 10 0 0 1 20 0v4' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linecap='round'/%3E%3Crect x='15' y='24' width='34' height='26' rx='6' fill='none' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cpath d='M25 37l5 5 10-10' fill='none' stroke='%23A7F3D0' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231B5E3A'/%3E%3Cpath d='M22 24v-4a10 10 0 0 1 20 0v4' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linecap='round'/%3E%3Crect x='15' y='24' width='34' height='26' rx='6' fill='none' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cpath d='M25 37l5 5 10-10' fill='none' stroke='%23A7F3D0' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <title>Matlista – Smart Inköpslista</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <title>Matlistan</title>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
@@ -1123,7 +1123,7 @@
   <div class="app-shell">
     <!-- Toppbar -->
     <header class="topbar">
-      <h1 class="app-title">Matlista</h1>
+      <h1 class="app-title">Matlistan</h1>
       <div class="topbar-actions">
         <button type="button" id="openStoreBtn" class="store-pill-btn" aria-label="Välj butik och gångordning">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1300,7 +1300,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlista v4.2</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v4.3</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -3101,7 +3101,7 @@
         /* Formatera och dela / kopiera inköpslistan för SMS */
         function buildShareableListText() {
           const activeList = lists.find(function (l) { return l.id === activeListId; });
-          const listTitle = activeList ? activeList.name : 'Inköpslista';
+          const shareTitle = activeList ? activeList.name : 'Matlistan';
           const store = getActiveStore();
           const activeItems = getActiveItems().filter(function (item) { return !item.checked; });
 
