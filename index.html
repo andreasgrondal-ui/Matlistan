@@ -1302,7 +1302,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v4.6</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v4.7</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -1858,7 +1858,7 @@
 
       /* Tillstånd för delad matlista som tas emot via länk */
       let pendingImportData = null;
-
+      let preparedShareUrl = '';
       /* Delad AudioContext så ljudet aldrig slutar fungera efter ~10 avbockningar */
       let sharedAudioCtx = null;
       let confettiAnimFrame = null;
@@ -3216,56 +3216,158 @@
             showToast('Listan är tom – inget att dela ännu');
             return;
           }
+          preparedShareUrl = '';
+          encodeSharedListLink().then(function (url) {
+            preparedShareUrl = url;
+          }).catch(function () {
+            preparedShareUrl = '';
+          });
           openModal('shareModal');
         });
 
-        /* Koda aktuell matlista till kompakt delningslänk (#import=...) */
-        function encodeSharedListLink() {
-          const activeList = lists.find(function (l) { return l.id === activeListId; });
-          const listName = activeList ? activeList.name : 'Matlistan';
-          const activeItems = getActiveItems().filter(function (item) { return !item.checked; });
-          if (activeItems.length === 0) return '';
-
-          const compactPayload = {
-            n: listName,
-            i: activeItems.map(function (it) {
-              const catIdx = DEFAULT_CATEGORIES.indexOf(it.category);
-              return [
-                it.name,
-                Math.max(1, parseInt(it.quantity, 10) || 1),
-                it.amount || '',
-                catIdx >= 0 ? catIdx : DEFAULT_CATEGORIES.length - 1
-              ];
-            })
-          };
-
-          const jsonStr = JSON.stringify(compactPayload);
-          const utf8Bytes = new TextEncoder().encode(jsonStr);
+        function bytesToBase64Url(bytes) {
           let binary = '';
-          for (let i = 0; i < utf8Bytes.length; i++) {
-            binary += String.fromCharCode(utf8Bytes[i]);
+          for (let i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]);
           }
-          const base64Url = btoa(binary)
+          return btoa(binary)
             .replace(/\+/g, '-')
             .replace(/\//g, '_')
             .replace(/=+$/, '');
-
-          const baseUrl = window.location.href.split('#')[0].split('?')[0];
-          return baseUrl + '#import=' + base64Url;
         }
 
-        function decodeSharedListFromHash(hashStr) {
-          const match = String(hashStr || '').match(/import=([A-Za-z0-9\-_]+)/);
-          if (!match) return null;
+        function base64UrlToBytes(str) {
+          let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4) b64 += '=';
+          const binary = atob(b64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          return bytes;
+        }
+
+        async function compressBytesDeflateRaw(bytes) {
+          const cs = new CompressionStream('deflate-raw');
+          const writer = cs.writable.getWriter();
+          writer.write(bytes);
+          writer.close();
+          const buf = await new Response(cs.readable).arrayBuffer();
+          return new Uint8Array(buf);
+        }
+
+        async function decompressBytesDeflateRaw(bytes) {
+          const ds = new DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          writer.write(bytes);
+          writer.close();
+          const buf = await new Response(ds.readable).arrayBuffer();
+          return new Uint8Array(buf);
+        }
+
+        /* Bygg kompakt textrepresentation av listan (utelämnar standardvärden) */
+        function buildCompactListString() {
+          const activeList = lists.find(function (l) { return l.id === activeListId; });
+          const listName = (activeList ? activeList.name : 'Matlistan').replace(/[\r\n\t]/g, ' ').trim();
+          const activeItems = getActiveItems().filter(function (item) { return !item.checked; });
+          if (activeItems.length === 0) return '';
+
+          const lines = [listName];
+          activeItems.forEach(function (it) {
+            const cleanName = String(it.name || '').replace(/[\r\n\t]/g, ' ').trim();
+            if (!cleanName) return;
+            const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
+            const amt = String(it.amount || '').replace(/[\r\n\t]/g, ' ').trim();
+            const catIdx = DEFAULT_CATEGORIES.indexOf(it.category);
+            const autoCat = classifyCategory(cleanName);
+            const customCat = (catIdx >= 0 && it.category !== autoCat) ? String(catIdx) : '';
+
+            const fields = [cleanName, qty > 1 ? String(qty) : '', amt, customCat];
+            while (fields.length > 1 && fields[fields.length - 1] === '') {
+              fields.pop();
+            }
+            lines.push(fields.join('\t'));
+          });
+
+          return lines.join('\n');
+        }
+
+        /* Koda och komprimera aktuell matlista till kort delningslänk (#i=...) */
+        async function encodeSharedListLink() {
+          const compactText = buildCompactListString();
+          if (!compactText) return '';
+
+          const baseUrl = window.location.href.split('#')[0].split('?')[0];
+          const utf8Bytes = new TextEncoder().encode(compactText);
+
+          if (typeof CompressionStream === 'function') {
+            try {
+              const compressed = await compressBytesDeflateRaw(utf8Bytes);
+              if (compressed.length < utf8Bytes.length) {
+                return baseUrl + '#i=z' + bytesToBase64Url(compressed);
+              }
+            } catch (err) {
+              /* Fall tillbaka på okomprimerat kompakt format */
+            }
+          }
+
+          return baseUrl + '#i=t' + bytesToBase64Url(utf8Bytes);
+        }
+
+        async function decodeSharedListFromHash(hashStr) {
+          const rawHash = String(hashStr || '');
+
+          /* Nytt komprimerat / kompakt format (#i=z... eller #i=t...) */
+          const compactMatch = rawHash.match(/(?:^|[#&])i=([zt])([A-Za-z0-9\-_]+)/);
+          if (compactMatch) {
+            try {
+              const mode = compactMatch[1];
+              let bytes = base64UrlToBytes(compactMatch[2]);
+              if (mode === 'z') {
+                if (typeof DecompressionStream !== 'function') return null;
+                bytes = await decompressBytesDeflateRaw(bytes);
+              }
+              const text = new TextDecoder().decode(bytes);
+              const lines = text.split('\n');
+              if (lines.length < 2) return null;
+
+              const listName = String(lines[0] || 'Delad matlista').trim() || 'Delad matlista';
+              const items = lines.slice(1)
+                .map(function (line) {
+                  if (!line.trim()) return null;
+                  const parts = line.split('\t');
+                  const cleanName = applySpellingFix(parts[0]);
+                  if (!cleanName) return null;
+                  const qty = parts[1] ? Math.max(1, Math.min(99, parseInt(parts[1], 10) || 1)) : 1;
+                  const amt = parts[2] ? parts[2].trim() : '';
+                  const catIdx = (parts[3] !== undefined && parts[3] !== '') ? parseInt(parts[3], 10) : -1;
+                  const cat = (catIdx >= 0 && catIdx < DEFAULT_CATEGORIES.length)
+                    ? DEFAULT_CATEGORIES[catIdx]
+                    : classifyCategory(cleanName);
+                  return {
+                    name: cleanName,
+                    quantity: qty,
+                    amount: amt,
+                    category: cat,
+                    selected: true
+                  };
+                })
+                .filter(Boolean);
+
+              if (items.length === 0) return null;
+              return { name: listName, items: items };
+            } catch (err) {
+              console.error('Kunde inte avkoda komprimerad lista:', err);
+              return null;
+            }
+          }
+
+          /* Bakåtkompatibilitet för äldre länkar (#import=...) */
+          const legacyMatch = rawHash.match(/import=([A-Za-z0-9\-_]+)/);
+          if (!legacyMatch) return null;
 
           try {
-            let b64 = match[1].replace(/-/g, '+').replace(/_/g, '/');
-            while (b64.length % 4) b64 += '=';
-            const binary = atob(b64);
-            const bytes = new Uint8Array(binary.length);
-            for (let i = 0; i < binary.length; i++) {
-              bytes[i] = binary.charCodeAt(i);
-            }
+            const bytes = base64UrlToBytes(legacyMatch[1]);
             const jsonStr = new TextDecoder().decode(bytes);
             const parsed = JSON.parse(jsonStr);
 
@@ -3306,7 +3408,7 @@
 
         function clearImportHashFromUrl() {
           try {
-            if (window.location.hash && window.location.hash.includes('import=')) {
+            if (window.location.hash && (window.location.hash.includes('import=') || window.location.hash.includes('i='))) {
               const cleanUrl = window.location.pathname + window.location.search;
               window.history.replaceState(null, '', cleanUrl);
             }
@@ -3340,10 +3442,10 @@
             );
           }).join('');
         }
-
-        function checkUrlForSharedList() {
-          if (!window.location.hash || !window.location.hash.includes('import=')) return;
-          const decoded = decodeSharedListFromHash(window.location.hash);
+        async function checkUrlForSharedList() {
+          const hash = window.location.hash || '';
+          if (!hash.includes('import=') && !hash.includes('i=')) return;
+          const decoded = await decodeSharedListFromHash(hash);
           if (!decoded) {
             clearImportHashFromUrl();
             showToast('Delningslänken kunde inte läsas in');
@@ -3354,8 +3456,8 @@
           openModal('importListModal');
         }
 
-        document.getElementById('shareAsAppLinkBtn').addEventListener('click', function () {
-          const shareUrl = encodeSharedListLink();
+        document.getElementById('shareAsAppLinkBtn').addEventListener('click', async function () {
+          const shareUrl = preparedShareUrl || await encodeSharedListLink();
           if (!shareUrl) {
             closeModal('shareModal');
             showToast('Listan är tom – inget att dela ännu');
