@@ -1191,7 +1191,7 @@
         </button>
       </div>
       <button type="button" id="forceReloadAppBtn" class="btn-footer-pill" aria-label="Ladda om senaste versionen av appen">
-        <span>Uppdatera (v3.8)</span>
+        <span>Uppdatera (v3.9)</span>
       </button>
     </footer>
   </div>
@@ -2466,9 +2466,9 @@
           reader.onerror = function () { reject(new Error('Kunde inte läsa filen från enheten.')); };
           reader.onload = function (ev) {
             const img = new Image();
-            img.onerror = function () { reject(new Error('Ogiltigt bildformat.')); };
+            img.onerror = function () { reject(new Error('Ogiltigt bildformat. Välj en vanlig bildfil (JPG/PNG).')); };
             img.onload = function () {
-              const maxDim = 1280;
+              const maxDim = 1024;
               let w = img.width;
               let h = img.height;
               if (w > maxDim || h > maxDim) {
@@ -2485,7 +2485,7 @@
               canvas.height = h;
               const ctx = canvas.getContext('2d');
               ctx.drawImage(img, 0, 0, w, h);
-              const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
               resolve(dataUrl.split(',')[1]);
             };
             img.src = ev.target.result;
@@ -2572,7 +2572,6 @@
         }
 
         const models = [
-          'gemini-2.5-flash',
           'gemini-3-flash-preview',
           'gemini-2.5-flash-lite'
         ];
@@ -2581,21 +2580,29 @@
 
         for (let i = 0; i < models.length; i++) {
           const model = models[i];
+          const controller = new AbortController();
+          const timeoutId = setTimeout(function () {
+            controller.abort();
+          }, 25000);
+
           try {
-            const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
+            const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(geminiApiKey);
             const response = await fetch(url, {
               method: 'POST',
               headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': geminiApiKey
+                'Content-Type': 'application/json'
               },
+              signal: controller.signal,
               body: JSON.stringify({
                 contents: [{ parts: parts }],
                 generationConfig: {
-                  temperature: 0.1
+                  temperature: 0.1,
+                  responseMimeType: 'application/json'
                 }
               })
             });
+
+            clearTimeout(timeoutId);
 
             const data = await response.json();
             if (!response.ok) {
@@ -2626,7 +2633,12 @@
             renderPreviewList();
             return;
           } catch (err) {
-            lastError = err && err.message ? err.message : String(err);
+            clearTimeout(timeoutId);
+            if (err && err.name === 'AbortError') {
+              lastError = 'Svaret tog för lång tid (timeout) från ' + model;
+            } else {
+              lastError = err && err.message ? err.message : String(err);
+            }
           }
         }
 
