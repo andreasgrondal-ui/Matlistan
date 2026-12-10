@@ -76,12 +76,21 @@
       flex-shrink: 0;
     }
 
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
     .store-pill-btn {
       display: inline-flex;
       align-items: center;
       gap: 7px;
       min-width: 0;
-      max-width: 64%;
+      max-width: 100%;
       padding: 8px 13px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -91,6 +100,28 @@
       font-weight: 600;
       cursor: pointer;
       box-shadow: var(--shadow-sm);
+    }
+
+    .share-icon-btn {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+
+    .share-icon-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
     }
 
     .store-pill-text {
@@ -1063,17 +1094,28 @@
     <!-- Toppbar -->
     <header class="topbar">
       <h1 class="app-title">Matlista</h1>
-      <button type="button" id="openStoreBtn" class="store-pill-btn" aria-label="Välj butik och gångordning">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 9l2-5h14l2 5"/>
-          <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>
-          <path d="M5 12v8h14v-8"/>
-        </svg>
-        <span id="activeStoreLabel" class="store-pill-text">ICA Maxi Ingelsta</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="6 9 12 15 18 9"/>
-        </svg>
-      </button>
+      <div class="topbar-actions">
+        <button type="button" id="openStoreBtn" class="store-pill-btn" aria-label="Välj butik och gångordning">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9l2-5h14l2 5"/>
+            <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>
+            <path d="M5 12v8h14v-8"/>
+          </svg>
+          <span id="activeStoreLabel" class="store-pill-text">ICA Maxi Ingelsta</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <button type="button" id="shareListBtn" class="share-icon-btn" title="Dela eller kopiera inköpslistan" aria-label="Dela eller kopiera inköpslistan">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3"/>
+            <circle cx="6" cy="12" r="3"/>
+            <circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+        </button>
+      </div>
     </header>
 
     <!-- Listväljare -->
@@ -1144,7 +1186,7 @@
         </button>
       </div>
       <button type="button" id="forceReloadAppBtn" class="btn-footer-pill" aria-label="Ladda om senaste versionen av appen">
-        <span>Uppdatera (v3.4)</span>
+        <span>Uppdatera (v3.6)</span>
       </button>
     </footer>
   </div>
@@ -1311,15 +1353,6 @@
           <button type="button" id="analyzeRecipeTextBtn" class="btn-secondary" style="width:100%;margin-top:6px;">
             Tolka inklistrad text
           </button>
-        </div>
-
-        <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:2px;">
-          <button type="button" id="runSampleScanBtn" class="btn-secondary" style="width:100%;">
-            Testa med exempelrecept (4 port.)
-          </button>
-          <p id="sampleHelpText" class="helper-note">
-            Skapar en digital testbild i minnet och tolkar den med din egen API-nyckel (omräknad till 4 portioner). Inget läggs i matlistan förrän du godkänner i nästa steg.
-          </p>
         </div>
 
         <div id="scanErrorBox" class="error-banner" style="display:none;"></div>
@@ -2366,27 +2399,17 @@
         const tabRecipe = document.getElementById('tabModeRecipe');
         const portionBox = document.getElementById('portionSelectorBox');
         const recipeTextBox = document.getElementById('recipeTextBox');
-        const sampleBtn = document.getElementById('runSampleScanBtn');
-        const sampleHelp = document.getElementById('sampleHelpText');
 
         if (scanMode === 'recipe') {
           tabList.classList.remove('active');
           tabRecipe.classList.add('active');
           portionBox.style.display = 'flex';
           recipeTextBox.style.display = 'block';
-          sampleBtn.textContent = 'Testa med exempelrecept (' + selectedPortions + ' port.)';
-          sampleHelp.textContent =
-            'Skapar en digital testbild av ett recept i minnet och tolkar den med din egen API-nyckel (omräknad till ' +
-            selectedPortions +
-            ' portioner). Inget läggs i matlistan förrän du godkänner i nästa steg.';
         } else {
           tabRecipe.classList.remove('active');
           tabList.classList.add('active');
           portionBox.style.display = 'none';
           recipeTextBox.style.display = 'none';
-          sampleBtn.textContent = 'Testa med exempellista';
-          sampleHelp.textContent =
-            'Skapar en digital testbild av en handskriven inköpslista och tolkar den med din egen API-nyckel. Inget läggs i matlistan förrän du godkänner i nästa steg.';
         }
       }
 
@@ -2442,44 +2465,6 @@
           };
           reader.readAsDataURL(file);
         });
-      }
-
-      function createSampleImageBase64(mode) {
-        const canvas = document.createElement('canvas');
-        canvas.width = 720;
-        canvas.height = 520;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.fillStyle = '#17201A';
-        ctx.font = 'bold 28px sans-serif';
-        const lines = mode === 'recipe'
-          ? [
-              'Klassisk köttfärssås (4 portioner)',
-              '500 g nötfärs',
-              '1 gul lök',
-              '2 vitlöksklyftor',
-              '400 g krossade tomater',
-              '2 dl vispgrädde',
-              '400 g spaghetti'
-            ]
-          : [
-              'Inköpslista',
-              '2 st mjölk',
-              '1 pkt jäst',
-              'Bananer',
-              '500 g köttfärs',
-              '1 påse chips',
-              '1,5 l apelsinjuice'
-            ];
-
-        lines.forEach(function (line, i) {
-          if (i === 1) ctx.font = '24px sans-serif';
-          ctx.fillText(line, 44, 64 + i * 54);
-        });
-
-        return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
       }
 
       function parseScannedJsonItems(rawText) {
@@ -2882,6 +2867,85 @@
           openModal('storeModal');
         });
 
+        /* Formatera och dela / kopiera inköpslistan för SMS */
+        function buildShareableListText() {
+          const activeList = lists.find(function (l) { return l.id === activeListId; });
+          const listTitle = activeList ? activeList.name : 'Inköpslista';
+          const store = getActiveStore();
+          const activeItems = getActiveItems().filter(function (item) { return !item.checked; });
+
+          if (activeItems.length === 0) return '';
+
+          const grouped = {};
+          activeItems.forEach(function (item) {
+            const cat = DEFAULT_CATEGORIES.includes(item.category) ? item.category : 'Hygien, städ & övrigt';
+            if (!grouped[cat]) grouped[cat] = [];
+            grouped[cat].push(item);
+          });
+
+          const order = store ? store.order : DEFAULT_CATEGORIES;
+          const lines = [listTitle + (store ? ' (' + store.name + ')' : '')];
+
+          order.forEach(function (category) {
+            const group = grouped[category];
+            if (!group || group.length === 0) return;
+            lines.push('');
+            lines.push(category.toUpperCase());
+            group.forEach(function (item) {
+              const qtyPart = item.quantity > 1 ? item.quantity + ' st ' : '';
+              const amtPart = item.amount ? ' (' + item.amount + ')' : '';
+              lines.push('• ' + qtyPart + item.name + amtPart);
+            });
+          });
+
+          return lines.join('\n');
+        }
+
+        function copyTextFallback(text) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          let ok = false;
+          try {
+            ok = document.execCommand('copy');
+          } catch (err) {
+            ok = false;
+          }
+          document.body.removeChild(ta);
+          return ok;
+        }
+
+        document.getElementById('shareListBtn').addEventListener('click', function () {
+          const shareText = buildShareableListText();
+          if (!shareText) {
+            showToast('Listan är tom – inget att dela ännu');
+            return;
+          }
+
+          const activeList = lists.find(function (l) { return l.id === activeListId; });
+          const shareTitle = activeList ? activeList.name : 'Matlista';
+
+          copyTextFallback(shareText);
+
+          if (navigator.share) {
+            navigator.share({
+              title: shareTitle,
+              text: shareText
+            }).catch(function (err) {
+              if (!err || err.name !== 'AbortError') {
+                showToast('Listan kopierad – klistra in i SMS!');
+              }
+            });
+          } else {
+            showToast('Listan kopierad – klistra in i SMS!');
+          }
+        });
+
         document.getElementById('storeSelect').addEventListener('change', function (e) {
           activeStoreId = e.target.value;
           saveState();
@@ -3006,11 +3070,6 @@
             return;
           }
           callGeminiScan({ recipeText: text });
-        });
-
-        document.getElementById('runSampleScanBtn').addEventListener('click', function () {
-          const sampleB64 = createSampleImageBase64(scanMode);
-          callGeminiScan({ base64Image: sampleB64 });
         });
 
         document.getElementById('scanPreviewList').addEventListener('change', function (e) {
