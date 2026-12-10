@@ -57,8 +57,9 @@
     .app-shell {
       max-width: 660px;
       margin: 0 auto;
-      padding: 14px 14px 44px;
+      padding: 14px 14px calc(28px + env(safe-area-inset-bottom, 0px));
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
     }
@@ -583,7 +584,8 @@
     /* Sidfot */
     .app-footer {
       margin-top: auto;
-      padding-top: 22px;
+      padding-top: 20px;
+      padding-bottom: 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1300,7 +1302,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v4.3</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v4.4</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -3115,7 +3117,7 @@
           });
 
           const order = store ? store.order : DEFAULT_CATEGORIES;
-          const lines = [listTitle + (store ? ' (' + store.name + ')' : '')];
+          const lines = [shareTitle + (store ? ' (' + store.name + ')' : '')];
 
           order.forEach(function (category) {
             const group = grouped[category];
