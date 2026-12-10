@@ -1170,6 +1170,33 @@
       box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.38);
       pointer-events: none;
     }
+
+    /* Instruktionsruta vid inklistring av delad lista */
+    .info-steps-box {
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+
+    .info-steps-title {
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0 0 6px;
+      font-size: 0.86rem;
+    }
+
+    .info-steps-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
@@ -1353,7 +1380,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.0</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.1</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -1534,7 +1561,34 @@
 
       <!-- Steg 1: Meny -->
       <div id="shareStepMenu" class="scan-drop-actions">
-        <button type="button" id="openQrShareBtn" class="scan-action-card-btn is-primary">
+        <button type="button" id="shareAsPlainTextBtn" class="scan-action-card-btn is-primary">
+          <span class="scan-action-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+          </span>
+          <span class="scan-action-text">
+            <span class="scan-action-title">Skicka lista (SMS / WhatsApp)</span>
+            <span class="scan-action-sub">Skickas som vanlig text – mottagaren kopierar &amp; klistrar in</span>
+          </span>
+        </button>
+
+        <button type="button" id="openPasteListBtn" class="scan-action-card-btn">
+          <span class="scan-action-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+              <path d="M9 12h6"/>
+              <path d="M9 16h4"/>
+            </svg>
+          </span>
+          <span class="scan-action-text">
+            <span class="scan-action-title">Klistra in mottagen lista</span>
+            <span class="scan-action-sub">Importera en textlista från SMS eller WhatsApp (utan AI)</span>
+          </span>
+        </button>
+
+        <button type="button" id="openQrShareBtn" class="scan-action-card-btn">
           <span class="scan-action-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="7" height="7" rx="1"/>
@@ -1548,7 +1602,7 @@
           </span>
           <span class="scan-action-text">
             <span class="scan-action-title">Dela som QR-kod</span>
-            <span class="scan-action-sub">Visa på skärmen eller skicka som QR-bild i SMS</span>
+            <span class="scan-action-sub">Visa på skärmen när ni sitter bredvid varandra</span>
           </span>
         </button>
 
@@ -1564,24 +1618,42 @@
           </span>
           <span class="scan-action-text">
             <span class="scan-action-title">Läs in QR-kod</span>
-            <span class="scan-action-sub">Hämta mottagen QR-bild eller skanna med kamera</span>
-          </span>
-        </button>
-
-        <button type="button" id="shareAsPlainTextBtn" class="scan-action-card-btn">
-          <span class="scan-action-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-            </svg>
-          </span>
-          <span class="scan-action-text">
-            <span class="scan-action-title">Skicka som vanlig text (SMS)</span>
-            <span class="scan-action-sub">Kopiera eller skicka till någon som inte har appen</span>
+            <span class="scan-action-sub">Skanna från skärm eller välj sparad QR-bild</span>
           </span>
         </button>
       </div>
 
-      <!-- Steg 2: Visa / skicka QR-kod -->
+      <!-- Steg 2: Klistra in mottagen lista -->
+      <div id="shareStepPasteList" style="display:none;">
+        <div class="info-steps-box">
+          <p class="info-steps-title">Så här tar du emot en lista (första gången):</p>
+          <ol class="info-steps-list">
+            <li>Öppna meddelandet i <strong>WhatsApp</strong> eller <strong>SMS</strong>, håll fingret på texten och välj <strong>Kopiera</strong>.</li>
+            <li>Tryck på <strong>Klistra in från urklipp</strong> nedan (eller håll fingret i rutan och välj <strong>Klistra in</strong>).</li>
+            <li>Tryck på <strong>Läs in lista</strong> så sorteras varorna automatiskt efter din egen butik!</li>
+          </ol>
+        </div>
+
+        <button type="button" id="pasteFromClipboardBtn" class="btn-secondary" style="width:100%;margin-bottom:8px;">
+          Klistra in från urklipp
+        </button>
+
+        <textarea
+          id="pasteListTextarea"
+          class="input-field"
+          rows="6"
+          placeholder="Klistra in inköpslistan här, t.ex. från WhatsApp eller SMS..."
+        ></textarea>
+
+        <div id="pasteListErrorBox" class="error-banner" style="display:none;"></div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button type="button" id="pasteListBackBtn" class="btn-secondary" style="flex:1;">Tillbaka</button>
+          <button type="button" id="parsePastedListBtn" class="btn-primary" style="flex:2;">Läs in lista</button>
+        </div>
+      </div>
+
+      <!-- Steg 3: Visa / skicka QR-kod -->
       <div id="shareStepQrShow" style="display:none;">
         <div class="qr-preview-box">
           <img id="qrCodePreviewImg" class="qr-preview-img" alt="QR-kod för matlistan" />
@@ -3358,6 +3430,7 @@
           stopQrCameraScan();
           document.getElementById('shareModalTitle').textContent = 'Dela eller ta emot';
           document.getElementById('shareStepMenu').style.display = 'flex';
+          document.getElementById('shareStepPasteList').style.display = 'none';
           document.getElementById('shareStepQrShow').style.display = 'none';
           document.getElementById('shareStepQrRead').style.display = 'none';
           const errBox = document.getElementById('qrReadErrorBox');
@@ -3365,6 +3438,96 @@
             errBox.style.display = 'none';
             errBox.textContent = '';
           }
+          const pasteErrBox = document.getElementById('pasteListErrorBox');
+          if (pasteErrBox) {
+            pasteErrBox.style.display = 'none';
+            pasteErrBox.textContent = '';
+          }
+        }
+
+        function showPasteListError(msg) {
+          const errBox = document.getElementById('pasteListErrorBox');
+          if (!errBox) return;
+          errBox.textContent = msg;
+          errBox.style.display = 'block';
+        }
+
+        /* Tolka inklistrad inköpslista (både Matlistans eget format och vanliga textlistor från SMS/WhatsApp) */
+        function parsePastedShoppingListText(rawText) {
+          const rawLines = String(rawText || '')
+            .replace(/\r\n/g, '\n')
+            .split('\n')
+            .map(function (l) { return l.trim(); })
+            .filter(Boolean);
+
+          if (rawLines.length === 0) return null;
+
+          const categoryLookup = {};
+          DEFAULT_CATEGORIES.forEach(function (cat) {
+            categoryLookup[cat.toLowerCase()] = cat;
+          });
+
+          let listName = 'Delad matlista';
+          let startIdx = 0;
+
+          /* Känn igen Matlistans rubrikrad, t.ex. "Veckohandling (ICA Maxi Ingelsta)" */
+          const firstLine = rawLines[0];
+          const secondLine = rawLines[1] || '';
+          const firstIsCategory = Boolean(categoryLookup[firstLine.replace(/:$/, '').toLowerCase()]);
+          const firstLooksLikeBullet = /^[•\-–—*☐☑✓✔\[\d]/.test(firstLine);
+          const secondIsCategory = Boolean(categoryLookup[secondLine.replace(/:$/, '').toLowerCase()]);
+          const firstHasStoreSuffix = /^.+\s*\([^)]+\)$/.test(firstLine) && !/\d+\s*(kg|hg|g|gr|gram|l|liter|dl|cl|ml)\)$/i.test(firstLine);
+
+          if (!firstIsCategory && !firstLooksLikeBullet && (secondIsCategory || firstHasStoreSuffix)) {
+            listName = firstLine.replace(/\s*\([^)]+\)\s*$/, '').trim() || 'Delad matlista';
+            startIdx = 1;
+          }
+
+          let currentCategory = '';
+          const items = [];
+
+          for (let i = startIdx; i < rawLines.length; i++) {
+            const line = rawLines[i];
+
+            /* Kolla om raden är en avdelningsrubrik (t.ex. "FRUKT & GRÖNT") */
+            const catKey = line.replace(/:$/, '').trim().toLowerCase();
+            if (categoryLookup[catKey]) {
+              currentCategory = categoryLookup[catKey];
+              continue;
+            }
+
+            /* Ta bort punktlistetecken, kryssrutor eller numrering i början av raden */
+            let cleaned = line
+              .replace(/^(?:[•●◦▪▫\-–—*☐☑✓✔]+\s*|\[\s*[xX ]?\s*\]\s*|\d{1,2}[.)]\s+)/, '')
+              .trim();
+
+            if (!cleaned) continue;
+
+            /* Plocka ut eventuell vikt/volym inom parentes i slutet, t.ex. "2 st Mellanmjölk (1,5 l)" */
+            let parenAmount = '';
+            const parenMatch = cleaned.match(/\s*\(([^()]{1,24})\)\s*$/);
+            if (parenMatch) {
+              parenAmount = parenMatch[1].trim();
+              cleaned = cleaned.slice(0, parenMatch.index).trim();
+            }
+
+            const parsed = parseSmartItemInput(cleaned);
+            const cleanName = applySpellingFix(parsed.name);
+            if (!cleanName) continue;
+
+            const finalAmount = parenAmount || parsed.amount || '';
+            const finalCategory = currentCategory || classifyCategory(cleanName);
+
+            items.push({
+              name: cleanName,
+              quantity: parsed.quantity,
+              amount: finalAmount,
+              category: finalCategory,
+              selected: true
+            });
+          }
+
+          return items.length > 0 ? { name: listName, items: items } : null;
         }
 
         function showQrReadError(msg) {
@@ -3876,6 +4039,7 @@
         document.getElementById('openQrReadBtn').addEventListener('click', function () {
           document.getElementById('shareModalTitle').textContent = 'Läs in QR-kod';
           document.getElementById('shareStepMenu').style.display = 'none';
+          document.getElementById('shareStepPasteList').style.display = 'none';
           document.getElementById('shareStepQrShow').style.display = 'none';
           document.getElementById('shareStepQrRead').style.display = 'block';
           const errBox = document.getElementById('qrReadErrorBox');
@@ -3883,6 +4047,73 @@
             errBox.style.display = 'none';
             errBox.textContent = '';
           }
+        });
+
+        document.getElementById('openPasteListBtn').addEventListener('click', function () {
+          document.getElementById('shareModalTitle').textContent = 'Klistra in mottagen lista';
+          document.getElementById('shareStepMenu').style.display = 'none';
+          document.getElementById('shareStepQrShow').style.display = 'none';
+          document.getElementById('shareStepQrRead').style.display = 'none';
+          document.getElementById('shareStepPasteList').style.display = 'block';
+          const errBox = document.getElementById('pasteListErrorBox');
+          if (errBox) {
+            errBox.style.display = 'none';
+            errBox.textContent = '';
+          }
+          const ta = document.getElementById('pasteListTextarea');
+          if (ta) {
+            ta.value = '';
+            setTimeout(function () { ta.focus(); }, 60);
+          }
+        });
+
+        document.getElementById('pasteListBackBtn').addEventListener('click', function () {
+          resetShareModalToMenu();
+        });
+
+        document.getElementById('pasteFromClipboardBtn').addEventListener('click', async function () {
+          const errBox = document.getElementById('pasteListErrorBox');
+          if (errBox) {
+            errBox.style.display = 'none';
+            errBox.textContent = '';
+          }
+          const ta = document.getElementById('pasteListTextarea');
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            try {
+              const clipText = await navigator.clipboard.readText();
+              if (clipText && clipText.trim()) {
+                ta.value = clipText;
+                showToast('Text inklistrad – tryck på Läs in lista!');
+                return;
+              }
+              showPasteListError('Urklippet verkar tomt. Kopiera listan i WhatsApp eller SMS först.');
+              return;
+            } catch (err) {
+              /* Webbläsaren kan kräva manuell inklistring */
+            }
+          }
+          ta.focus();
+          showToast('Håll fingret i textrutan och välj Klistra in');
+        });
+
+        document.getElementById('parsePastedListBtn').addEventListener('click', function () {
+          const rawText = document.getElementById('pasteListTextarea').value.trim();
+          if (!rawText) {
+            showPasteListError('Klistra in en inköpslista i rutan först.');
+            return;
+          }
+
+          const parsed = parsePastedShoppingListText(rawText);
+          if (!parsed) {
+            showPasteListError('Kunde inte hitta några varor i texten. Kontrollera att du kopierat hela listan.');
+            return;
+          }
+
+          closeModal('shareModal');
+          pendingImportData = parsed;
+          renderImportPreviewModal();
+          openModal('importListModal');
+          playPopSound();
         });
 
         document.getElementById('pickQrImageBtn').addEventListener('click', function () {
