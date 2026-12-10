@@ -310,7 +310,7 @@
       cursor: pointer;
     }
 
-    /* Sektionskort (exakt enligt skärmdump) */
+    /* Sektionskort */
     .section-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -366,7 +366,7 @@
       flex-shrink: 0;
     }
 
-    /* Varurad: [○] [1 st] Varans namn [✎] */
+    /* Varurad */
     .item-list {
       list-style: none;
       margin: 0;
@@ -410,7 +410,6 @@
       color: #FFFFFF;
     }
 
-    /* [1 st]-brickan direkt till höger om cirkeln */
     .qty-badge-btn {
       display: inline-flex;
       align-items: center;
@@ -441,7 +440,8 @@
       min-width: 0;
       display: flex;
       align-items: center;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 7px;
       cursor: pointer;
     }
 
@@ -649,7 +649,7 @@
       justify-content: center;
     }
 
-    /* Modal: Antal & mängd (exakt enligt skärmdump 2) */
+    /* Modal: Antal & mängd */
     .qty-modal-item-title {
       text-align: center;
       font-size: 1.08rem;
@@ -911,6 +911,71 @@
       gap: 10px;
     }
 
+    .scan-action-card-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+    }
+
+    .scan-action-card-btn.is-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .scan-action-card-btn.is-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .scan-action-card-btn:not(.is-primary):hover {
+      border-color: var(--primary);
+      background: #FAFBF9;
+    }
+
+    .scan-action-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .scan-action-card-btn:not(.is-primary) .scan-action-icon {
+      background: var(--surface-muted);
+      color: var(--primary);
+    }
+
+    .scan-action-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .scan-action-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .scan-action-sub {
+      font-size: 0.78rem;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
     .helper-note {
       margin: 6px 0 0;
       font-size: 0.82rem;
@@ -1079,7 +1144,7 @@
         </button>
       </div>
       <button type="button" id="forceReloadAppBtn" class="btn-footer-pill" aria-label="Ladda om senaste versionen av appen">
-        <span>Uppdatera (v3.3)</span>
+        <span>Uppdatera (v3.4)</span>
       </button>
     </footer>
   </div>
@@ -1130,7 +1195,7 @@
     </div>
   </div>
 
-  <!-- Modal: Redigera varans namn & avdelning (penn-ikonen) -->
+  <!-- Modal: Redigera varans namn & avdelning -->
   <div id="editItemModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editItemModalTitle">
     <div class="modal-card">
       <div class="modal-header">
@@ -1209,14 +1274,34 @@
         <input type="file" id="scanCameraInput" accept="image/*" capture="environment" style="display:none;" />
         <input type="file" id="scanGalleryInput" accept="image/*" style="display:none;" />
 
-        <button type="button" id="triggerCameraBtn" class="btn-primary" style="width:100%;padding:12px;">
-          Ta foto med kamera
-        </button>
-        <button type="button" id="triggerGalleryBtn" class="btn-secondary" style="width:100%;padding:11px;">
-          Välj bild / fil från mobilen
+        <button type="button" id="triggerCameraBtn" class="scan-action-card-btn is-primary">
+          <span class="scan-action-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+          </span>
+          <span class="scan-action-text">
+            <span class="scan-action-title">Ta foto med kamera</span>
+            <span class="scan-action-sub">Fotografera direkt i mobilen</span>
+          </span>
         </button>
 
-        <div id="recipeTextBox" style="display:none;margin-top:4px;">
+        <button type="button" id="triggerGalleryBtn" class="scan-action-card-btn">
+          <span class="scan-action-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+          </span>
+          <span class="scan-action-text">
+            <span class="scan-action-title">Välj bild / fil från mobilen</span>
+            <span class="scan-action-sub">Hämta befintligt foto eller skärmdump</span>
+          </span>
+        </button>
+
+        <div id="recipeTextBox" style="display:none;margin-top:2px;">
           <textarea
             id="recipePasteTextarea"
             class="input-field"
@@ -1228,7 +1313,7 @@
           </button>
         </div>
 
-        <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
+        <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:2px;">
           <button type="button" id="runSampleScanBtn" class="btn-secondary" style="width:100%;">
             Testa med exempelrecept (4 port.)
           </button>
@@ -1658,13 +1743,12 @@
         return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
       }
 
-      /* Tolka antal, vikt/volym och varunamn ur fritext (t.ex. "3 st 400 g kycklingfärs") */
+      /* Tolka antal, vikt/volym och varunamn ur fritext */
       function parseSmartItemInput(rawInput) {
         let rest = String(rawInput || '').trim();
         let quantity = 1;
         let amount = '';
 
-        // 1. Inledande antal (t.ex. "3 st ...", "3x ...", "3 ...")
         const qtyPrefixMatch = rest.match(/^(\d{1,2})\s*(?:st|stycken|pkt|paket|förp|påsar|påse|burkar|burk|flaskor|flaska|x)?(?=\s+|$)/i);
         if (qtyPrefixMatch) {
           const afterNum = rest.slice(qtyPrefixMatch[0].length).trim();
@@ -1676,7 +1760,6 @@
           }
         }
 
-        // 2. Vikt eller volym i början eller slutet (t.ex. "400 g", "1,5 l", "500g")
         const amountStartMatch = rest.match(/^(\d+(?:[.,]\d+)?)\s*(kg|hg|g|gr|gram|l|liter|dl|cl|ml)\b\s*/i);
         if (amountStartMatch) {
           const unitNorm = amountStartMatch[2].toLowerCase() === 'gr' || amountStartMatch[2].toLowerCase() === 'gram'
@@ -1695,7 +1778,6 @@
           }
         }
 
-        // 3. Eventuellt antal i slutet (t.ex. "kycklingfärs 3 st")
         if (quantity === 1) {
           const qtyEndMatch = rest.match(/\s+(\d{1,2})\s*(?:st|stycken|pkt|paket|förp)$/i);
           if (qtyEndMatch && rest.slice(0, qtyEndMatch.index).trim()) {
@@ -1709,6 +1791,26 @@
           quantity: quantity,
           amount: amount
         };
+      }
+
+      /* Rensa bort dubblerat styckeantal ("2 st", "1 st", "2 klyftor") från viktbrickan */
+      function sanitizeScannedAmount(amountStr, quantity) {
+        const rawAmt = String(amountStr || '').trim();
+        if (!rawAmt) return '';
+
+        const countOnlyMatch = rawAmt.match(/^(\d+(?:[.,]\d+)?)\s*(?:st|stycken|klyftor|klyfta|lökar|lök|bitar|bit|skivor|skiva|knippen|knippe)$/i);
+        if (countOnlyMatch) {
+          const numVal = parseFloat(countOnlyMatch[1].replace(',', '.'));
+          if (!Number.isNaN(numVal) && (Math.round(numVal) === quantity || quantity === 1)) {
+            return '';
+          }
+        }
+
+        if (/^\d+(?:[.,]\d+)?$/.test(rawAmt)) {
+          return '';
+        }
+
+        return rawAmt;
       }
 
       function classifyCategory(itemName) {
@@ -2019,7 +2121,6 @@
           }
         }
 
-        /* Avbockade varor */
         const checkedSection = document.getElementById('checkedSection');
         const checkedHeaderLabel = document.getElementById('checkedHeaderLabel');
         const checkedBody = document.getElementById('checkedBody');
@@ -2072,7 +2173,6 @@
         }
       }
 
-      /* Lägg till vara (eller återaktivera som oavbockad om den fanns under Avbockade) */
       function addOrReactivateItem(rawName, quantity, amount, chosenCategory) {
         const cleanName = applySpellingFix(rawName);
         if (!cleanName) return;
@@ -2145,7 +2245,6 @@
           updateQtyModalVisuals(true);
         });
 
-        /* Musdrag på dator */
         let isDragging = false;
         let startY = 0;
         let startScrollTop = 0;
@@ -2407,7 +2506,7 @@
             if (!cleanName) return null;
 
             const qty = Math.max(1, Math.min(99, parseInt(raw.quantity, 10) || 1));
-            const cleanAmount = String(raw.amount || '').trim();
+            const cleanAmount = sanitizeScannedAmount(raw.amount, qty);
             let category = DEFAULT_CATEGORIES.includes(raw.category)
               ? raw.category
               : classifyCategory(cleanName);
@@ -2441,12 +2540,12 @@
         const promptText = scanMode === 'recipe'
           ? 'Extrahera alla ingredienser ur receptet och räkna om mängderna till ' + selectedPortions + ' portioner. ' +
             'Svara ENDAST med en JSON-array av objekt med fälten "name" (svenska), "quantity" (heltal, oftast 1), ' +
-            '"amount" (t.ex. "500 g", "2 dl", eller "") och "category" (välj exakt en av: ' + categoriesList + '). ' +
-            'Lägg alltid jäst under "Mejeri & ost".'
+            '"amount" (ENDAST vikt eller volym som "500 g", "2 dl", "1,5 l" – skriv ALDRIG stycketal som "2 st" eller "1 lök" i amount), ' +
+            'och "category" (välj exakt en av: ' + categoriesList + '). Lägg alltid jäst under "Mejeri & ost".'
           : 'Extrahera alla varor ur inköpslistan. ' +
             'Svara ENDAST med en JSON-array av objekt med fälten "name" (svenska), "quantity" (heltal, standard 1), ' +
-            '"amount" (t.ex. "500 g", "1,5 l", eller "") och "category" (välj exakt en av: ' + categoriesList + '). ' +
-            'Lägg alltid jäst under "Mejeri & ost".';
+            '"amount" (ENDAST vikt eller volym som "500 g", "1,5 l" – skriv ALDRIG stycketal som "2 st" i amount), ' +
+            'och "category" (välj exakt en av: ' + categoriesList + '). Lägg alltid jäst under "Mejeri & ost".';
 
         const parts = [{ text: promptText }];
         if (payload.base64Image) {
@@ -2589,7 +2688,6 @@
           }
         });
 
-        /* Lägg till vara */
         document.getElementById('addItemForm').addEventListener('submit', function (e) {
           e.preventDefault();
           const rawInput = nameInput.value.trim();
@@ -2606,7 +2704,6 @@
           nameInput.focus();
         });
 
-        /* Interaktion på varuraderna: bocka av, öppna Antal & mängd-snurrvred, eller pennan */
         document.getElementById('activeListContainer').addEventListener('click', function (e) {
           const actionEl = e.target.closest('[data-action]');
           if (!actionEl) return;
@@ -2638,7 +2735,6 @@
           }
         });
 
-        /* Kontroller inuti Antal & mängd-modalen */
         document.getElementById('qtyDecBtn').addEventListener('click', function () {
           qtyModalValue = Math.max(1, qtyModalValue - 1);
           updateQtyModalVisuals(true);
@@ -2676,7 +2772,6 @@
           closeModal('qtyWheelModal');
         });
 
-        /* Spara eller ta bort vara i redigeringsmodalen (penn-ikonen) */
         document.getElementById('saveEditingItemBtn').addEventListener('click', function () {
           if (!editingItemId) return;
           const list = getActiveItems();
@@ -2704,7 +2799,6 @@
           showToast('Varan togs bort');
         });
 
-        /* Avbockade varor */
         document.getElementById('toggleCheckedBtn').addEventListener('click', function () {
           checkedExpanded = !checkedExpanded;
           renderShoppingList();
@@ -2739,7 +2833,6 @@
           renderShoppingList();
         });
 
-        /* Listfliker */
         document.getElementById('listBar').addEventListener('click', function (e) {
           const tab = e.target.closest('[data-list-id]');
           if (tab) {
@@ -2784,7 +2877,6 @@
           renderShoppingList();
         });
 
-        /* Butiksmodal */
         document.getElementById('openStoreBtn').addEventListener('click', function () {
           renderStoreModal();
           openModal('storeModal');
@@ -2855,7 +2947,6 @@
           renderShoppingList();
         });
 
-        /* Skanningsmodal */
         document.getElementById('openScanBtn').addEventListener('click', function () {
           resetScanModalState();
           openModal('scanModal');
@@ -2956,7 +3047,6 @@
           showToast(chosen.length + ' varor lades till i matlistan');
         });
 
-        /* API-nyckelmodal */
         document.getElementById('toggleSoundBtn').addEventListener('click', function () {
           soundEnabled = !soundEnabled;
           localStorage.setItem(STORAGE_KEYS.SOUND, String(soundEnabled));
@@ -2987,13 +3077,11 @@
           showToast('API-nyckeln togs bort');
         });
 
-        /* Tvinga omladdning utan cache */
         document.getElementById('forceReloadAppBtn').addEventListener('click', function () {
           const baseUrl = window.location.href.split('?')[0];
           window.location.href = baseUrl + '?v=' + Date.now();
         });
 
-        /* Stäng modaler */
         document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             closeModal(btn.getAttribute('data-close-modal'));
