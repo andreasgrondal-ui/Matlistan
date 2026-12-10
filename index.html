@@ -12,6 +12,8 @@
   <title>Matlistan</title>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     :root {
       --bg: #F4F6F4;
@@ -1119,6 +1121,55 @@
       z-index: 1800;
       display: none;
     }
+
+    /* QR-kodsvisning & skanning */
+    .qr-preview-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+    }
+
+    .qr-preview-img {
+      width: 100%;
+      max-width: 260px;
+      height: auto;
+      border-radius: 12px;
+      background: #FFFFFF;
+      box-shadow: var(--shadow-sm);
+      display: block;
+    }
+
+    .qr-video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 290px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #111814;
+      margin-bottom: 10px;
+    }
+
+    .qr-video-el {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .qr-scan-frame {
+      position: absolute;
+      inset: 16%;
+      border: 2.5px solid rgba(167, 243, 208, 0.9);
+      border-radius: 16px;
+      box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.38);
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
@@ -1302,7 +1353,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v4.7</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.0</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -1477,21 +1528,43 @@
   <div id="shareModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="shareModalTitle">Dela matlistan</h2>
-        <button type="button" class="close-modal-btn" data-close-modal="shareModal" aria-label="Stäng">✕</button>
+        <h2 id="shareModalTitle">Dela eller ta emot</h2>
+        <button type="button" class="close-modal-btn" id="closeShareModalBtn" aria-label="Stäng">✕</button>
       </div>
 
-      <div class="scan-drop-actions">
-        <button type="button" id="shareAsAppLinkBtn" class="scan-action-card-btn is-primary">
+      <!-- Steg 1: Meny -->
+      <div id="shareStepMenu" class="scan-drop-actions">
+        <button type="button" id="openQrShareBtn" class="scan-action-card-btn is-primary">
           <span class="scan-action-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              <rect x="3" y="3" width="7" height="7" rx="1"/>
+              <rect x="14" y="3" width="7" height="7" rx="1"/>
+              <rect x="3" y="14" width="7" height="7" rx="1"/>
+              <path d="M14 14h3v3h-3z"/>
+              <path d="M17 17h4v4h-4z"/>
+              <path d="M14 20h1"/>
+              <path d="M20 14h1"/>
             </svg>
           </span>
           <span class="scan-action-text">
-            <span class="scan-action-title">Skicka till Matlistan-appen</span>
-            <span class="scan-action-sub">Dela en länk så mottagaren kan importera listan direkt</span>
+            <span class="scan-action-title">Dela som QR-kod</span>
+            <span class="scan-action-sub">Visa på skärmen eller skicka som QR-bild i SMS</span>
+          </span>
+        </button>
+
+        <button type="button" id="openQrReadBtn" class="scan-action-card-btn">
+          <span class="scan-action-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+              <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+              <line x1="7" y1="12" x2="17" y2="12"/>
+            </svg>
+          </span>
+          <span class="scan-action-text">
+            <span class="scan-action-title">Läs in QR-kod</span>
+            <span class="scan-action-sub">Hämta mottagen QR-bild eller skanna med kamera</span>
           </span>
         </button>
 
@@ -1506,6 +1579,68 @@
             <span class="scan-action-sub">Kopiera eller skicka till någon som inte har appen</span>
           </span>
         </button>
+      </div>
+
+      <!-- Steg 2: Visa / skicka QR-kod -->
+      <div id="shareStepQrShow" style="display:none;">
+        <div class="qr-preview-box">
+          <img id="qrCodePreviewImg" class="qr-preview-img" alt="QR-kod för matlistan" />
+          <p id="qrCodeCaption" class="helper-note" style="text-align:center;margin-top:8px;"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button type="button" id="sendQrImageBtn" class="btn-primary" style="width:100%;">Skicka QR-bild (SMS / WhatsApp)</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="qrShowBackBtn" class="btn-secondary" style="flex:1;">Tillbaka</button>
+            <button type="button" id="downloadQrImageBtn" class="btn-secondary" style="flex:1;">Spara bild</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Steg 3: Läs in QR-kod -->
+      <div id="shareStepQrRead" style="display:none;">
+        <input type="file" id="qrImageFileInput" accept="image/*" style="display:none;" />
+
+        <div id="qrCameraBox" style="display:none;">
+          <div class="qr-video-wrap">
+            <video id="qrVideoEl" class="qr-video-el" playsinline muted></video>
+            <div class="qr-scan-frame" aria-hidden="true"></div>
+          </div>
+          <p class="helper-note" style="text-align:center;margin:0 0 10px;">Rikta kameran mot QR-koden så läses listan in automatiskt.</p>
+          <button type="button" id="stopQrCameraBtn" class="btn-secondary" style="width:100%;">Avbryt kamera</button>
+        </div>
+
+        <div id="qrReadActions" class="scan-drop-actions">
+          <button type="button" id="pickQrImageBtn" class="scan-action-card-btn is-primary">
+            <span class="scan-action-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+            </span>
+            <span class="scan-action-text">
+              <span class="scan-action-title">Välj QR-bild från mobilen</span>
+              <span class="scan-action-sub">Läs in en QR-bild du fått via SMS eller chatt</span>
+            </span>
+          </button>
+
+          <button type="button" id="startQrCameraBtn" class="scan-action-card-btn">
+            <span class="scan-action-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                <circle cx="12" cy="13" r="4"/>
+              </svg>
+            </span>
+            <span class="scan-action-text">
+              <span class="scan-action-title">Skanna QR-kod med kameran</span>
+              <span class="scan-action-sub">Skanna direkt från någon annans mobilskärm</span>
+            </span>
+          </button>
+
+          <button type="button" id="qrReadBackBtn" class="btn-secondary" style="width:100%;margin-top:2px;">Tillbaka</button>
+        </div>
+
+        <div id="qrReadErrorBox" class="error-banner" style="display:none;"></div>
       </div>
     </div>
   </div>
@@ -1851,14 +1986,13 @@
       let qtyModalValue = 1;
       let qtyModalAmount = '';
 
-      /* Skanningstillstånd */
-      let scanMode = 'list';
-      let selectedPortions = 4;
-      let previewItems = [];
-
-      /* Tillstånd för delad matlista som tas emot via länk */
+      /* Tillstånd för delad matlista som tas emot via QR-kod eller länk */
       let pendingImportData = null;
-      let preparedShareUrl = '';
+      let currentQrDataUrl = '';
+      let currentQrBlob = null;
+      let currentQrFileName = 'matlistan-qr.png';
+      let qrCameraStream = null;
+      let qrScanRafId = null;
       /* Delad AudioContext så ljudet aldrig slutar fungera efter ~10 avbockningar */
       let sharedAudioCtx = null;
       let confettiAnimFrame = null;
@@ -3211,19 +3345,29 @@
         }
 
         document.getElementById('shareListBtn').addEventListener('click', function () {
-          const activeItems = getActiveItems().filter(function (item) { return !item.checked; });
-          if (activeItems.length === 0) {
-            showToast('Listan är tom – inget att dela ännu');
-            return;
-          }
-          preparedShareUrl = '';
-          encodeSharedListLink().then(function (url) {
-            preparedShareUrl = url;
-          }).catch(function () {
-            preparedShareUrl = '';
-          });
+          resetShareModalToMenu();
           openModal('shareModal');
         });
+
+        function resetShareModalToMenu() {
+          stopQrCameraScan();
+          document.getElementById('shareModalTitle').textContent = 'Dela eller ta emot';
+          document.getElementById('shareStepMenu').style.display = 'flex';
+          document.getElementById('shareStepQrShow').style.display = 'none';
+          document.getElementById('shareStepQrRead').style.display = 'none';
+          const errBox = document.getElementById('qrReadErrorBox');
+          if (errBox) {
+            errBox.style.display = 'none';
+            errBox.textContent = '';
+          }
+        }
+
+        function showQrReadError(msg) {
+          const errBox = document.getElementById('qrReadErrorBox');
+          if (!errBox) return;
+          errBox.textContent = msg;
+          errBox.style.display = 'block';
+        }
 
         function bytesToBase64Url(bytes) {
           let binary = '';
@@ -3245,15 +3389,6 @@
             bytes[i] = binary.charCodeAt(i);
           }
           return bytes;
-        }
-
-        async function compressBytesDeflateRaw(bytes) {
-          const cs = new CompressionStream('deflate-raw');
-          const writer = cs.writable.getWriter();
-          writer.write(bytes);
-          writer.close();
-          const buf = await new Response(cs.readable).arrayBuffer();
-          return new Uint8Array(buf);
         }
 
         async function decompressBytesDeflateRaw(bytes) {
@@ -3292,198 +3427,365 @@
           return lines.join('\n');
         }
 
-        /* Koda och komprimera aktuell matlista till kort delningslänk (#i=...) */
-        async function encodeSharedListLink() {
+        /* Koda aktuell matlista synkront till QR-innehåll (fungerar både med mobilkamera och inbyggd QR-läsare) */
+        function encodeSharedListLinkSync() {
           const compactText = buildCompactListString();
           if (!compactText) return '';
 
           const baseUrl = window.location.href.split('#')[0].split('?')[0];
           const utf8Bytes = new TextEncoder().encode(compactText);
-
-          if (typeof CompressionStream === 'function') {
-            try {
-              const compressed = await compressBytesDeflateRaw(utf8Bytes);
-              if (compressed.length < utf8Bytes.length) {
-                return baseUrl + '#i=z' + bytesToBase64Url(compressed);
-              }
-            } catch (err) {
-              /* Fall tillbaka på okomprimerat kompakt format */
-            }
-          }
-
           return baseUrl + '#i=t' + bytesToBase64Url(utf8Bytes);
         }
 
-        async function decodeSharedListFromHash(hashStr) {
-          const rawHash = String(hashStr || '');
+        /* Rita skarp QR-bild med vit ram och listnamn för SMS/WhatsApp */
+        function buildQrCardImage(payloadUrl, listTitle, itemCount) {
+          if (typeof window.qrcode !== 'function') {
+            throw new Error('QR-biblioteket kunde inte laddas. Kontrollera internetanslutningen.');
+          }
 
-          /* Nytt komprimerat / kompakt format (#i=z... eller #i=t...) */
-          const compactMatch = rawHash.match(/(?:^|[#&])i=([zt])([A-Za-z0-9\-_]+)/);
-          if (compactMatch) {
-            try {
-              const mode = compactMatch[1];
-              let bytes = base64UrlToBytes(compactMatch[2]);
-              if (mode === 'z') {
-                if (typeof DecompressionStream !== 'function') return null;
-                bytes = await decompressBytesDeflateRaw(bytes);
+          const qr = window.qrcode(0, 'L');
+          qr.addData(payloadUrl, 'Byte');
+          qr.make();
+
+          const moduleCount = qr.getModuleCount();
+          const quietModules = 4;
+          const totalModules = moduleCount + quietModules * 2;
+          const targetQrPx = 560;
+          const cellSize = Math.max(4, Math.floor(targetQrPx / totalModules));
+          const qrDrawSize = cellSize * totalModules;
+
+          const padX = 44;
+          const headerH = 84;
+          const footerH = 56;
+          const canvasW = qrDrawSize + padX * 2;
+          const canvasH = headerH + qrDrawSize + footerH;
+
+          const canvas = document.createElement('canvas');
+          canvas.width = canvasW;
+          canvas.height = canvasH;
+          const ctx = canvas.getContext('2d');
+
+          /* Vit bakgrund */
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvasW, canvasH);
+
+          /* Rubrik */
+          ctx.fillStyle = '#1B5E3A';
+          ctx.font = '700 28px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Matlistan', canvasW / 2, 30);
+
+          ctx.fillStyle = '#3A463E';
+          ctx.font = '600 20px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+          const subtitle = listTitle + ' (' + itemCount + ' ' + (itemCount === 1 ? 'vara' : 'varor') + ')';
+          ctx.fillText(subtitle, canvasW / 2, 62, canvasW - 48);
+
+          /* Själva QR-koden */
+          const startX = padX + quietModules * cellSize;
+          const startY = headerH + quietModules * cellSize;
+          ctx.fillStyle = '#111814';
+          for (let r = 0; r < moduleCount; r++) {
+            for (let c = 0; c < moduleCount; c++) {
+              if (qr.isDark(r, c)) {
+                ctx.fillRect(startX + c * cellSize, startY + r * cellSize, cellSize, cellSize);
               }
-              const text = new TextDecoder().decode(bytes);
-              const lines = text.split('\n');
-              if (lines.length < 2) return null;
-
-              const listName = String(lines[0] || 'Delad matlista').trim() || 'Delad matlista';
-              const items = lines.slice(1)
-                .map(function (line) {
-                  if (!line.trim()) return null;
-                  const parts = line.split('\t');
-                  const cleanName = applySpellingFix(parts[0]);
-                  if (!cleanName) return null;
-                  const qty = parts[1] ? Math.max(1, Math.min(99, parseInt(parts[1], 10) || 1)) : 1;
-                  const amt = parts[2] ? parts[2].trim() : '';
-                  const catIdx = (parts[3] !== undefined && parts[3] !== '') ? parseInt(parts[3], 10) : -1;
-                  const cat = (catIdx >= 0 && catIdx < DEFAULT_CATEGORIES.length)
-                    ? DEFAULT_CATEGORIES[catIdx]
-                    : classifyCategory(cleanName);
-                  return {
-                    name: cleanName,
-                    quantity: qty,
-                    amount: amt,
-                    category: cat,
-                    selected: true
-                  };
-                })
-                .filter(Boolean);
-
-              if (items.length === 0) return null;
-              return { name: listName, items: items };
-            } catch (err) {
-              console.error('Kunde inte avkoda komprimerad lista:', err);
-              return null;
             }
           }
 
-          /* Bakåtkompatibilitet för äldre länkar (#import=...) */
-          const legacyMatch = rawHash.match(/import=([A-Za-z0-9\-_]+)/);
-          if (!legacyMatch) return null;
+          /* Sidfotstext */
+          ctx.fillStyle = '#5A665E';
+          ctx.font = '500 17px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillText('Läs in med Matlistan eller mobilkameran', canvasW / 2, headerH + qrDrawSize + 28);
 
-          try {
-            const bytes = base64UrlToBytes(legacyMatch[1]);
-            const jsonStr = new TextDecoder().decode(bytes);
-            const parsed = JSON.parse(jsonStr);
+          return canvas;
+        }
 
-            if (!parsed || !Array.isArray(parsed.i) || parsed.i.length === 0) return null;
+        /* Läs av QR-kod ur en vald bildfil */
+        function decodeQrFromImageFile(file) {
+          return new Promise(function (resolve, reject) {
+            if (typeof window.jsQR !== 'function') {
+              reject(new Error('QR-läsaren kunde inte laddas. Kontrollera internetanslutningen.'));
+              return;
+            }
+            const reader = new FileReader();
+            reader.onerror = function () { reject(new Error('Kunde inte läsa bildfilen.')); };
+            reader.onload = function (ev) {
+              const img = new Image();
+              img.onerror = function () { reject(new Error('Ogiltig bildfil.')); };
+              img.onload = function () {
+                const maxSizes = [1200, 800, 500];
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-            const items = parsed.i
-              .map(function (entry) {
-                if (!Array.isArray(entry) || !entry[0]) return null;
-                const cleanName = applySpellingFix(entry[0]);
-                if (!cleanName) return null;
-                const qty = Math.max(1, Math.min(99, parseInt(entry[1], 10) || 1));
-                const amt = String(entry[2] || '').trim();
-                const catIdx = parseInt(entry[3], 10);
-                const cat = (catIdx >= 0 && catIdx < DEFAULT_CATEGORIES.length)
-                  ? DEFAULT_CATEGORIES[catIdx]
-                  : classifyCategory(cleanName);
-                return {
-                  name: cleanName,
-                  quantity: qty,
-                  amount: amt,
-                  category: cat,
-                  selected: true
-                };
-              })
-              .filter(Boolean);
+                for (let i = 0; i < maxSizes.length; i++) {
+                  const maxDim = maxSizes[i];
+                  let w = img.width;
+                  let h = img.height;
+                  if (w > maxDim || h > maxDim) {
+                    if (w > h) {
+                      h = Math.round((h * maxDim) / w);
+                      w = maxDim;
+                    } else {
+                      w = Math.round((w * maxDim) / h);
+                      h = maxDim;
+                    }
+                  }
+                  canvas.width = w;
+                  canvas.height = h;
+                  ctx.fillStyle = '#FFFFFF';
+                  ctx.fillRect(0, 0, w, h);
+                  ctx.drawImage(img, 0, 0, w, h);
 
-            if (items.length === 0) return null;
-
-            return {
-              name: String(parsed.n || 'Delad matlista').trim() || 'Delad matlista',
-              items: items
+                  const imageData = ctx.getImageData(0, 0, w, h);
+                  const result = window.jsQR(imageData.data, w, h, { inversionAttempts: 'attemptBoth' });
+                  if (result && result.data) {
+                    resolve(result.data);
+                    return;
+                  }
+                }
+                reject(new Error('Hittade ingen läsbar QR-kod i bilden. Prova en skarpare bild eller beskär närmare QR-koden.'));
+              };
+              img.src = ev.target.result;
             };
-          } catch (err) {
-            console.error('Kunde inte avkoda delad lista:', err);
-            return null;
+            reader.readAsDataURL(file);
+          });
+        }
+
+        function stopQrCameraScan() {
+          if (qrScanRafId) {
+            cancelAnimationFrame(qrScanRafId);
+            qrScanRafId = null;
           }
-        }
-
-        function clearImportHashFromUrl() {
-          try {
-            if (window.location.hash && (window.location.hash.includes('import=') || window.location.hash.includes('i='))) {
-              const cleanUrl = window.location.pathname + window.location.search;
-              window.history.replaceState(null, '', cleanUrl);
-            }
-          } catch (err) {
-            /* Ignorera i begränsade miljöer */
+          if (qrCameraStream) {
+            qrCameraStream.getTracks().forEach(function (track) {
+              try { track.stop(); } catch (e) {}
+            });
+            qrCameraStream = null;
           }
+          const videoEl = document.getElementById('qrVideoEl');
+          if (videoEl) {
+            videoEl.srcObject = null;
+          }
+          const camBox = document.getElementById('qrCameraBox');
+          const readActions = document.getElementById('qrReadActions');
+          if (camBox) camBox.style.display = 'none';
+          if (readActions) readActions.style.display = 'flex';
         }
 
-        function renderImportPreviewModal() {
-          if (!pendingImportData) return;
-          const selectedCount = pendingImportData.items.filter(function (it) { return it.selected; }).length;
-          document.getElementById('importListSummary').textContent =
-            '”' + pendingImportData.name + '” (' + selectedCount + ' av ' + pendingImportData.items.length + ' varor)';
-
-          const listEl = document.getElementById('importPreviewList');
-          listEl.innerHTML = pendingImportData.items.map(function (item, idx) {
-            const detail = [
-              item.quantity > 1 ? item.quantity + ' st' : '',
-              item.amount,
-              item.category
-            ].filter(Boolean).join(' • ');
-
-            return (
-              '<li class="preview-item">' +
-                '<input type="checkbox" data-import-idx="' + idx + '" ' + (item.selected ? 'checked' : '') + ' style="width:20px;height:20px;accent-color:var(--primary);" />' +
-                '<div style="flex:1;min-width:0;">' +
-                  '<div style="font-weight:600;font-size:0.94rem;">' + escapeHtml(item.name) + '</div>' +
-                  '<div style="font-size:0.8rem;color:var(--text-muted);">' + escapeHtml(detail) + '</div>' +
-                '</div>' +
-              '</li>'
-            );
-          }).join('');
-        }
-        async function checkUrlForSharedList() {
-          const hash = window.location.hash || '';
-          if (!hash.includes('import=') && !hash.includes('i=')) return;
-          const decoded = await decodeSharedListFromHash(hash);
+        async function handleDecodedQrPayload(qrText) {
+          const decoded = await decodeSharedListFromHash(qrText);
           if (!decoded) {
-            clearImportHashFromUrl();
-            showToast('Delningslänken kunde inte läsas in');
-            return;
+            showQrReadError('QR-koden kunde läsas av, men innehöll ingen giltig Matlistan-lista.');
+            return false;
           }
+          stopQrCameraScan();
+          closeModal('shareModal');
           pendingImportData = decoded;
           renderImportPreviewModal();
           openModal('importListModal');
+          playPopSound();
+          return true;
         }
 
-        document.getElementById('shareAsAppLinkBtn').addEventListener('click', async function () {
-          const shareUrl = preparedShareUrl || await encodeSharedListLink();
-          if (!shareUrl) {
-            closeModal('shareModal');
+        async function startQrCameraScan() {
+          const errBox = document.getElementById('qrReadErrorBox');
+          if (errBox) {
+            errBox.style.display = 'none';
+            errBox.textContent = '';
+          }
+
+          if (typeof window.jsQR !== 'function') {
+            showQrReadError('QR-läsaren kunde inte laddas. Kontrollera internetanslutningen.');
+            return;
+          }
+
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showQrReadError('Kameran är inte tillgänglig i den här webbläsaren. Välj en QR-bild från mobilen i stället.');
+            return;
+          }
+
+          try {
+            qrCameraStream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: 'environment' } },
+              audio: false
+            });
+
+            const videoEl = document.getElementById('qrVideoEl');
+            videoEl.srcObject = qrCameraStream;
+            await videoEl.play();
+
+            document.getElementById('qrReadActions').style.display = 'none';
+            document.getElementById('qrCameraBox').style.display = 'block';
+
+            const scanCanvas = document.createElement('canvas');
+            const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+
+            const tick = function () {
+              if (!qrCameraStream) return;
+              if (videoEl.readyState === videoEl.HAVE_ENOUGH_DATA && videoEl.videoWidth > 0) {
+                const maxW = 640;
+                const scale = Math.min(1, maxW / videoEl.videoWidth);
+                const w = Math.round(videoEl.videoWidth * scale);
+                const h = Math.round(videoEl.videoHeight * scale);
+                scanCanvas.width = w;
+                scanCanvas.height = h;
+                scanCtx.drawImage(videoEl, 0, 0, w, h);
+                const imgData = scanCtx.getImageData(0, 0, w, h);
+                const found = window.jsQR(imgData.data, w, h, { inversionAttempts: 'dontInvert' });
+                if (found && found.data) {
+                  stopQrCameraScan();
+                  handleDecodedQrPayload(found.data);
+                  return;
+                }
+              }
+              qrScanRafId = requestAnimationFrame(tick);
+            };
+
+            qrScanRafId = requestAnimationFrame(tick);
+          } catch (err) {
+            stopQrCameraScan();
+            showQrReadError('Kunde inte starta kameran. Kontrollera kamerabehörigheten eller välj en QR-bild från mobilen.');
+          }
+        }
+        document.getElementById('openQrShareBtn').addEventListener('click', function () {
+          const activeItems = getActiveItems().filter(function (item) { return !item.checked; });
+          if (activeItems.length === 0) {
+            showToast('Listan är tom – inget att dela ännu');
+            return;
+          }
+
+          const payloadUrl = encodeSharedListLinkSync();
+          if (!payloadUrl) {
             showToast('Listan är tom – inget att dela ännu');
             return;
           }
 
           const activeList = lists.find(function (l) { return l.id === activeListId; });
-          const shareTitle = activeList ? activeList.name : 'Matlistan';
-          const shareMessage = 'Här är min matlista (' + shareTitle + '). Tryck på länken för att öppna den i Matlistan:';
+          const listTitle = activeList ? activeList.name : 'Matlistan';
 
-          copyTextFallback(shareUrl);
-          closeModal('shareModal');
+          try {
+            const canvas = buildQrCardImage(payloadUrl, listTitle, activeItems.length);
+            currentQrDataUrl = canvas.toDataURL('image/png');
+            currentQrFileName = 'matlistan-' + listTitle.toLowerCase().replace(/[^a-z0-9åäö]+/gi, '-').replace(/^-|-$/g, '') + '.png';
+            currentQrBlob = null;
+            if (canvas.toBlob) {
+              canvas.toBlob(function (blob) {
+                currentQrBlob = blob;
+              }, 'image/png');
+            }
 
-          if (navigator.share) {
-            navigator.share({
-              title: 'Matlistan: ' + shareTitle,
-              text: shareMessage,
-              url: shareUrl
-            }).catch(function (err) {
-              if (!err || err.name !== 'AbortError') {
-                showToast('Länk kopierad – skicka den via SMS!');
-              }
-            });
-          } else {
-            showToast('Länk kopierad – klistra in och skicka!');
+            document.getElementById('qrCodePreviewImg').src = currentQrDataUrl;
+            document.getElementById('qrCodeCaption').textContent =
+              '”' + listTitle + '” • ' + activeItems.length + ' ' + (activeItems.length === 1 ? 'vara' : 'varor');
+            document.getElementById('shareModalTitle').textContent = 'Dela som QR-kod';
+            document.getElementById('shareStepMenu').style.display = 'none';
+            document.getElementById('shareStepQrShow').style.display = 'block';
+          } catch (err) {
+            console.error('QR-fel:', err);
+            showToast('Listan blev för stor för en QR-kod – dela som vanlig text i stället');
           }
+        });
+
+        function triggerQrDownload() {
+          if (!currentQrDataUrl) return;
+          const a = document.createElement('a');
+          a.href = currentQrDataUrl;
+          a.download = currentQrFileName || 'matlistan-qr.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('QR-bilden sparades – bifoga den i SMS eller chatt!');
+        }
+
+        document.getElementById('sendQrImageBtn').addEventListener('click', async function () {
+          if (!currentQrDataUrl) return;
+
+          const activeList = lists.find(function (l) { return l.id === activeListId; });
+          const shareTitle = activeList ? activeList.name : 'Matlistan';
+
+          try {
+            let blob = currentQrBlob;
+            if (!blob) {
+              const res = await fetch(currentQrDataUrl);
+              blob = await res.blob();
+            }
+            const file = new File([blob], currentQrFileName || 'matlistan-qr.png', { type: 'image/png' });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                title: 'Matlistan: ' + shareTitle,
+                text: 'Skanna eller läs in QR-koden i Matlistan för att få listan ”' + shareTitle + '”.',
+                files: [file]
+              });
+              closeModal('shareModal');
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+
+          triggerQrDownload();
+        });
+
+        document.getElementById('downloadQrImageBtn').addEventListener('click', function () {
+          triggerQrDownload();
+        });
+
+        document.getElementById('qrShowBackBtn').addEventListener('click', function () {
+          resetShareModalToMenu();
+        });
+
+        document.getElementById('openQrReadBtn').addEventListener('click', function () {
+          document.getElementById('shareModalTitle').textContent = 'Läs in QR-kod';
+          document.getElementById('shareStepMenu').style.display = 'none';
+          document.getElementById('shareStepQrShow').style.display = 'none';
+          document.getElementById('shareStepQrRead').style.display = 'block';
+          const errBox = document.getElementById('qrReadErrorBox');
+          if (errBox) {
+            errBox.style.display = 'none';
+            errBox.textContent = '';
+          }
+        });
+
+        document.getElementById('pickQrImageBtn').addEventListener('click', function () {
+          const errBox = document.getElementById('qrReadErrorBox');
+          if (errBox) {
+            errBox.style.display = 'none';
+            errBox.textContent = '';
+          }
+          const inp = document.getElementById('qrImageFileInput');
+          inp.value = '';
+          inp.click();
+        });
+
+        document.getElementById('qrImageFileInput').addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          decodeQrFromImageFile(file)
+            .then(function (qrText) {
+              return handleDecodedQrPayload(qrText);
+            })
+            .catch(function (err) {
+              showQrReadError(err && err.message ? err.message : 'Kunde inte läsa QR-koden.');
+            });
+        });
+
+        document.getElementById('startQrCameraBtn').addEventListener('click', function () {
+          startQrCameraScan();
+        });
+
+        document.getElementById('stopQrCameraBtn').addEventListener('click', function () {
+          stopQrCameraScan();
+        });
+
+        document.getElementById('qrReadBackBtn').addEventListener('click', function () {
+          resetShareModalToMenu();
+        });
+
+        document.getElementById('closeShareModalBtn').addEventListener('click', function () {
+          stopQrCameraScan();
+          closeModal('shareModal');
         });
 
         document.getElementById('shareAsPlainTextBtn').addEventListener('click', function () {
@@ -3788,6 +4090,9 @@
               if (backdrop.id === 'importListModal') {
                 pendingImportData = null;
                 clearImportHashFromUrl();
+              }
+              if (backdrop.id === 'shareModal') {
+                stopQrCameraScan();
               }
               backdrop.classList.remove('open');
             }
