@@ -591,29 +591,43 @@
     }
 
     .btn-footer-pill {
+      width: 42px;
+      height: 42px;
+      padding: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 10px 18px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 999px;
+      border-radius: 50%;
       color: var(--text-muted);
-      font-size: 0.88rem;
-      font-weight: 600;
       cursor: pointer;
       box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
     }
 
     .btn-footer-pill:hover {
       border-color: var(--primary);
-      color: var(--text);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .key-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      white-space: nowrap;
     }
 
     .key-status-dot {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: #D97706;
     }
@@ -627,7 +641,7 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 10px;
     }
 
     /* Modaler */
@@ -1178,21 +1192,16 @@
     <!-- Sidfot -->
     <footer class="app-footer">
       <div class="footer-pill-row">
-        <button type="button" id="toggleSoundBtn" class="btn-footer-pill" aria-pressed="true" aria-label="Slå av eller på avbockningsljud">
-          <span id="soundIconWrap" aria-hidden="true"></span>
-          <span id="soundBtnLabel">Ljud: På</span>
+        <button type="button" id="toggleSoundBtn" class="btn-footer-pill" aria-pressed="true" title="Avbockningsljud: På" aria-label="Slå av eller på avbockningsljud">
+          <span id="soundIconWrap" style="display:inline-flex;align-items:center;justify-content:center;" aria-hidden="true"></span>
         </button>
-        <button type="button" id="openKeyBtn" class="btn-footer-pill" aria-label="Inställningar för Gemini API-nyckel">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+        <button type="button" id="openSettingsBtn" class="btn-footer-pill" title="Inställningar (API-nyckel &amp; version)" aria-label="Öppna inställningar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
-          <span>API-nyckel (kamera)</span>
-          <span id="keyStatusDot" class="key-status-dot" aria-hidden="true"></span>
         </button>
       </div>
-      <button type="button" id="forceReloadAppBtn" class="btn-footer-pill" aria-label="Ladda om senaste versionen av appen">
-        <span>Uppdatera (v3.9)</span>
-      </button>
     </footer>
   </div>
 
@@ -1205,39 +1214,86 @@
       </div>
 
       <div id="qtyModalItemTitle" class="qty-modal-item-title">Vara</div>
-      <p class="qty-modal-subtitle">Snurra på hjulet eller tryck − / +</p>
+      <p class="qty-modal-subtitle">Snurra hjulet eller tryck på minus/plus för antal</p>
 
       <div class="wheel-stepper-row">
         <button type="button" id="qtyDecBtn" class="circle-step-btn" aria-label="Minska antal">−</button>
         <div class="single-wheel-box">
           <div class="single-wheel-highlight" aria-hidden="true"></div>
-          <div id="singleQtyWheelScroll" class="single-wheel-scroll" role="listbox" aria-label="Välj antal"></div>
+          <div id="singleQtyWheelScroll" class="single-wheel-scroll" aria-label="Välj antal"></div>
         </div>
         <button type="button" id="qtyIncBtn" class="circle-step-btn" aria-label="Öka antal">+</button>
       </div>
 
-      <label for="qtyModalAmountInput" style="display:block;font-size:0.86rem;font-weight:600;margin-bottom:6px;">
-        Mängd / förpackning (valfritt)
+      <label for="qtyModalAmountInput" style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:5px;">
+        Vikt eller volym (valfritt)
       </label>
       <input
         type="text"
         id="qtyModalAmountInput"
         class="input-field"
-        placeholder="T.ex. 500 g, 1,5 l, 1 l..."
+        placeholder="T.ex. 400 g, 1,5 l, 500 g..."
+        autocomplete="off"
       />
 
       <div id="quickAmountPills" class="quick-amount-pills">
+        <button type="button" class="quick-amount-pill" data-quick-amt="">Ingen</button>
+        <button type="button" class="quick-amount-pill" data-quick-amt="250 g">250 g</button>
+        <button type="button" class="quick-amount-pill" data-quick-amt="400 g">400 g</button>
         <button type="button" class="quick-amount-pill" data-quick-amt="500 g">500 g</button>
         <button type="button" class="quick-amount-pill" data-quick-amt="1 kg">1 kg</button>
+        <button type="button" class="quick-amount-pill" data-quick-amt="5 dl">5 dl</button>
         <button type="button" class="quick-amount-pill" data-quick-amt="1 l">1 l</button>
         <button type="button" class="quick-amount-pill" data-quick-amt="1,5 l">1,5 l</button>
-        <button type="button" class="quick-amount-pill" data-quick-amt="2 dl">2 dl</button>
-        <button type="button" class="quick-amount-pill" data-quick-amt="">Ingen</button>
       </div>
 
       <div class="qty-modal-footer">
         <div id="qtyPreviewPill" class="qty-preview-pill">1 st</div>
-        <button type="button" id="saveQtyWheelBtn" class="btn-primary" style="padding:11px 22px;">Klar</button>
+        <button type="button" id="saveQtyWheelBtn" class="btn-primary" style="flex:1;">Spara</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Inställningar (API-nyckel & version) -->
+  <div id="keyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="keyModalTitle">Inställningar</h2>
+        <button type="button" class="close-modal-btn" data-close-modal="keyModal" aria-label="Stäng">✕</button>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+        <label for="apiKeyInput" style="font-size:0.88rem;font-weight:700;">
+          Gemini API-nyckel (kamera)
+        </label>
+        <span class="key-status-badge">
+          <span id="keyStatusDot" class="key-status-dot" aria-hidden="true"></span>
+          <span id="keyStatusText">Ej angiven</span>
+        </span>
+      </div>
+      <p class="helper-note" style="margin-top:0;margin-bottom:10px;">
+        Varje användare lägger in sin egen gratis Gemini API-nyckel från Google AI Studio. Nyckeln sparas enbart lokalt i din egen webbläsare och delas aldrig.
+      </p>
+      <input
+        type="password"
+        id="apiKeyInput"
+        class="input-field"
+        placeholder="Klistra in din API-nyckel (t.ex. AIza...)"
+        autocomplete="off"
+      />
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button type="button" id="removeApiKeyBtn" class="btn-danger-soft">Ta bort</button>
+        <button type="button" id="saveApiKeyBtn" class="btn-primary" style="flex:1;">Spara nyckel</button>
+      </div>
+
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div>
+          <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlista v4.1</div>
+        </div>
+        <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
+          Uppdatera appen
+        </button>
       </div>
     </div>
   </div>
@@ -1380,30 +1436,6 @@
           <button type="button" id="scanBackBtn" class="btn-secondary" style="flex:1;">Tillbaka</button>
           <button type="button" id="confirmScannedBtn" class="btn-primary" style="flex:2;">Lägg till valda varor</button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Gemini API-nyckel -->
-  <div id="keyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="keyModalTitle">Din egen Gemini API-nyckel</h2>
-        <button type="button" class="close-modal-btn" data-close-modal="keyModal" aria-label="Stäng">✕</button>
-      </div>
-      <p class="helper-note" style="margin-top:0;margin-bottom:12px;">
-        Varje användare lägger in sin egen gratis Gemini API-nyckel från Google AI Studio. Nyckeln sparas enbart lokalt i din egen webbläsare och delas aldrig.
-      </p>
-      <input
-        type="password"
-        id="apiKeyInput"
-        class="input-field"
-        placeholder="Klistra in din API-nyckel (t.ex. AIza...)"
-        autocomplete="off"
-      />
-      <div style="display:flex;gap:8px;margin-top:12px;">
-        <button type="button" id="removeApiKeyBtn" class="btn-danger-soft">Ta bort</button>
-        <button type="button" id="saveApiKeyBtn" class="btn-primary" style="flex:1;">Spara nyckel</button>
       </div>
     </div>
   </div>
@@ -2213,6 +2245,7 @@
         }
 
         const dot = document.getElementById('keyStatusDot');
+        const keyStatusText = document.getElementById('keyStatusText');
         if (dot) {
           if (geminiApiKey) {
             dot.classList.add('configured');
@@ -2220,22 +2253,32 @@
             dot.classList.remove('configured');
           }
         }
+        if (keyStatusText) {
+          keyStatusText.textContent = geminiApiKey ? 'Sparad' : 'Ej angiven';
+        }
 
         const soundBtn = document.getElementById('toggleSoundBtn');
         const soundIconWrap = document.getElementById('soundIconWrap');
-        const soundBtnLabel = document.getElementById('soundBtnLabel');
-        if (soundBtn && soundIconWrap && soundBtnLabel) {
-          soundBtn.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
-          soundBtnLabel.textContent = soundEnabled ? 'Ljud: På' : 'Ljud: Av';
+        if (soundBtn && soundIconWrap) {
+          soundBtn.setAttribute('aria-pressed', String(soundEnabled));
+          soundBtn.setAttribute('title', soundEnabled ? 'Avbockningsljud: På' : 'Avbockningsljud: Av');
+          soundBtn.setAttribute('aria-label', soundEnabled ? 'Stäng av avbockningsljud' : 'Slå på avbockningsljud');
           soundIconWrap.innerHTML = soundEnabled
-            ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
-            : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+            ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
+            : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
         }
+      }
+
+      function normalizeAmountKey(amount) {
+        return String(amount || '').trim().toLowerCase().replace(/\s+/g, '');
       }
 
       function addOrReactivateItem(rawName, quantity, amount, chosenCategory) {
         const cleanName = applySpellingFix(rawName);
         if (!cleanName) return;
+
+        const cleanAmount = String(amount || '').trim();
+        const amountKey = normalizeAmountKey(cleanAmount);
 
         let category = (chosenCategory && chosenCategory !== 'auto' && DEFAULT_CATEGORIES.includes(chosenCategory))
           ? chosenCategory
@@ -2246,8 +2289,10 @@
         }
 
         const list = getActiveItems();
+        /* Slå endast ihop varor som har både samma namn och samma angivna mängd/vikt */
         const existingIndex = list.findIndex(function (it) {
-          return it.name.toLowerCase() === cleanName.toLowerCase();
+          return it.name.toLowerCase() === cleanName.toLowerCase() &&
+            normalizeAmountKey(it.amount) === amountKey;
         });
 
         if (existingIndex !== -1) {
@@ -2255,11 +2300,10 @@
           if (existing.checked) {
             existing.checked = false;
             existing.quantity = Math.max(1, quantity || 1);
-            if (amount) existing.amount = amount;
+            existing.amount = cleanAmount;
             existing.category = category;
           } else {
             existing.quantity = Math.min(99, existing.quantity + (quantity || 1));
-            if (amount && !existing.amount) existing.amount = amount;
           }
           list.splice(existingIndex, 1);
           list.unshift(existing);
@@ -2268,7 +2312,7 @@
             id: generateId(),
             name: cleanName,
             quantity: Math.max(1, Math.min(99, quantity || 1)),
-            amount: String(amount || '').trim(),
+            amount: cleanAmount,
             category: category,
             checked: false
           });
@@ -2540,7 +2584,7 @@
 
       async function callGeminiScan(payload) {
         if (!geminiApiKey) {
-          showScanError('Lägg först in din egen Gemini API-nyckel via knappen "API-nyckel (kamera)" längst ned på sidan.');
+          showScanError('Lägg först in din egen Gemini API-nyckel under inställningar (kugghjulet längst ned på sidan).');
           return;
         }
 
@@ -3153,7 +3197,7 @@
           showToast(soundEnabled ? 'Avbockningsljud på' : 'Avbockningsljud av');
         });
 
-        document.getElementById('openKeyBtn').addEventListener('click', function () {
+        document.getElementById('openSettingsBtn').addEventListener('click', function () {
           document.getElementById('apiKeyInput').value = geminiApiKey;
           openModal('keyModal');
         });
