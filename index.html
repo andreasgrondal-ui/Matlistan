@@ -1986,6 +1986,11 @@
       let qtyModalValue = 1;
       let qtyModalAmount = '';
 
+      /* Tillstånd för skanningsmodalen */
+      let scanMode = 'list';
+      let selectedPortions = 4;
+      let previewItems = [];
+
       /* Tillstånd för delad matlista som tas emot via QR-kod eller länk */
       let pendingImportData = null;
       let currentQrDataUrl = '';
@@ -3435,6 +3440,138 @@
           const baseUrl = window.location.href.split('#')[0].split('?')[0];
           const utf8Bytes = new TextEncoder().encode(compactText);
           return baseUrl + '#i=t' + bytesToBase64Url(utf8Bytes);
+        }
+
+        function parseCompactListText(text) {
+          const lines = String(text || '')
+            .split('\n')
+            .map(function (l) { return l.trimEnd(); })
+            .filter(Boolean);
+          if (lines.length < 2) return null;
+
+          const name = lines[0].trim() || 'Delad matlista';
+          const items = [];
+
+          for (let i = 1; i < lines.length; i++) {
+            const parts = lines[i].split('\t');
+            const itemName = applySpellingFix(parts[0] || '');
+            if (!itemName) continue;
+
+            const qty = Math.max(1, Math.min(99, parseInt(parts[1], 10) || 1));
+            const amt = String(parts[2] || '').trim();
+            const catIdx = (parts[3] !== undefined && parts[3] !== '') ? parseInt(parts[3], 10) : -1;
+            const cat = (catIdx >= 0 && catIdx < DEFAULT_CATEGORIES.length)
+              ? DEFAULT_CATEGORIES[catIdx]
+              : classifyCategory(itemName);
+
+            items.push({
+              name: itemName,
+              quantity: qty,
+              amount: amt,
+              category: cat,
+              selected: true
+            });
+          }
+
+          return items.length > 0 ? { name: name, items: items } : null;
+        }
+
+        async function decodeSharedListFromHash(rawInput) {
+          try {
+            const str = String(rawInput || '').trim();
+            if (!str) return null;
+            const hashIdx = str.indexOf('#');
+            const hash = hashIdx !== -1 ? str.slice(hashIdx + 1) : str;
+
+            if (hash.startsWith('i=t')) {
+              const bytes = base64UrlToBytes(hash.slice(3));
+              const text = new TextDecoder().decode(bytes);
+              return parseCompactListText(text);
+            }
+
+            if (hash.startsWith('i=z')) {
+              if (typeof DecompressionStream === 'undefined') return null;
+              const bytes = base64UrlToBytes(hash.slice(3));
+              const inflated = await decompressBytesDeflateRaw(bytes);
+              const text = new TextDecoder().decode(inflated);
+              return parseCompactListText(text);
+            }
+
+            if (hash.startsWith('import=')) {
+              const bytes = base64UrlToBytes(hash.slice(7));
+              const jsonStr = new TextDecoder().decode(bytes);
+              const parsed = JSON.parse(jsonStr);
+              if (!parsed || !Array.isArray(parsed.items)) return null;
+              const items = parsed.items
+                .map(function (it) {
+                  const itemName = applySpellingFix(it.n || it.name || '');
+                  if (!itemName) return null;
+                  const qty = Math.max(1, Math.min(99, parseInt(it.q || it.quantity, 10) || 1));
+                  const amt = String(it.a || it.amount || '').trim();
+                  const cat = DEFAULT_CATEGORIES.includes(it.c || it.category)
+                    ? (it.c || it.category)
+                    : classifyCategory(itemName);
+                  return { name: itemName, quantity: qty, amount: amt, category: cat, selected: true };
+                })
+                .filter(Boolean);
+              return items.length > 0 ? { name: String(parsed.name || 'Delad matlista'), items: items } : null;
+            }
+
+            return null;
+          } catch (err) {
+            console.error('Kunde inte avkoda delad lista:', err);
+            return null;
+          }
+        }
+
+        function clearImportHashFromUrl() {
+          try {
+            if (window.location.hash && (window.location.hash.startsWith('#i=') || window.location.hash.startsWith('#import='))) {
+              history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+          } catch (err) {
+            /* Ignorera i begränsade miljöer */
+          }
+        }
+
+        function renderImportPreviewModal() {
+          if (!pendingImportData) return;
+          const summaryEl = document.getElementById('importListSummary');
+          const listEl = document.getElementById('importPreviewList');
+          const selectedCount = pendingImportData.items.filter(function (it) { return it.selected; }).length;
+
+          if (summaryEl) {
+            summaryEl.textContent = '”' + pendingImportData.name + '” (' + selectedCount + ' av ' + pendingImportData.items.length + ' varor valda)';
+          }
+
+          if (listEl) {
+            listEl.innerHTML = pendingImportData.items.map(function (item, idx) {
+              const detail = [
+                item.quantity > 1 ? item.quantity + ' st' : '',
+                item.amount,
+                item.category
+              ].filter(Boolean).join(' • ');
+
+              return (
+                '<li class="preview-item">' +
+                  '<input type="checkbox" data-import-idx="' + idx + '" ' + (item.selected ? 'checked' : '') + ' style="width:20px;height:20px;accent-color:var(--primary);" />' +
+                  '<div style="flex:1;min-width:0;">' +
+                    '<div style="font-weight:600;font-size:0.94rem;">' + escapeHtml(item.name) + '</div>' +
+                    '<div style="font-size:0.8rem;color:var(--text-muted);">' + escapeHtml(detail) + '</div>' +
+                  '</div>' +
+                '</li>'
+              );
+            }).join('');
+          }
+        }
+
+        async function checkUrlForSharedList() {
+          if (!window.location.hash) return;
+          const decoded = await decodeSharedListFromHash(window.location.hash);
+          if (!decoded) return;
+          pendingImportData = decoded;
+          renderImportPreviewModal();
+          openModal('importListModal');
         }
 
         /* Rita skarp QR-bild med vit ram och listnamn för SMS/WhatsApp */
