@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#1B5E3A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Matlista" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231B5E3A'/%3E%3Cpath d='M22 24v-4a10 10 0 0 1 20 0v4' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linecap='round'/%3E%3Crect x='15' y='24' width='34' height='26' rx='6' fill='none' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cpath d='M25 37l5 5 10-10' fill='none' stroke='%23A7F3D0' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231B5E3A'/%3E%3Cpath d='M22 24v-4a10 10 0 0 1 20 0v4' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linecap='round'/%3E%3Crect x='15' y='24' width='34' height='26' rx='6' fill='none' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cpath d='M25 37l5 5 10-10' fill='none' stroke='%23A7F3D0' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <title>Matlista – Smart Inköpslista</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1186,7 +1191,7 @@
         </button>
       </div>
       <button type="button" id="forceReloadAppBtn" class="btn-footer-pill" aria-label="Ladda om senaste versionen av appen">
-        <span>Uppdatera (v3.6)</span>
+        <span>Uppdatera (v3.8)</span>
       </button>
     </footer>
   </div>
@@ -1644,7 +1649,11 @@
         'spagetti': 'Spaghetti',
         'makroner': 'Makaroner',
         'toapapper': 'Toalettpapper',
-        'hushallspapper': 'Hushållspapper'
+        'hushallspapper': 'Hushållspapper',
+        'jucie': 'Juice',
+        'juis': 'Juice',
+        'apelsinjucie': 'Apelsinjuice',
+        'appeljuice': 'Äppeljuice'
       };
 
       /* Nyckelord för automatisk avdelningsplacering */
@@ -1673,10 +1682,12 @@
         ],
         'Mejeri & ost': [
           'mjölk', 'mellanmjölk', 'standardmjölk', 'lättmjölk', 'havredryck', 'havremjölk',
-          'sojadryck', 'fil', 'filmjölk', 'yoghurt', 'kvarg', 'keso', 'grädde', 'vispgrädde',
-          'matlagningsgrädde', 'crème fraiche', 'gräddfil', 'smör', 'bregott', 'margarin',
-          'ost', 'hårdost', 'prästost', 'herrgård', 'grevé', 'riven ost', 'mozzarella',
-          'fetaost', 'halloumi', 'parmesan', 'färskost', 'philadelphia', 'ägg', 'jäst', 'torrjäst', 'färsk jäst'
+          'mandeldryck', 'sojadryck', 'fil', 'filmjölk', 'yoghurt', 'drickyoghurt', 'kvarg',
+          'keso', 'grädde', 'vispgrädde', 'matlagningsgrädde', 'crème fraiche', 'gräddfil',
+          'smör', 'bregott', 'margarin', 'ost', 'hårdost', 'prästost', 'herrgård', 'grevé',
+          'riven ost', 'mozzarella', 'fetaost', 'halloumi', 'parmesan', 'färskost',
+          'philadelphia', 'ägg', 'jäst', 'torrjäst', 'färsk jäst',
+          'juice', 'apelsinjuice', 'äppeljuice', 'tropisk juice', 'smoothie', 'iskaffe'
         ],
         'Torrvaror & skafferi': [
           'pasta', 'spaghetti', 'makaroner', 'penne', 'fusilli', 'tagliatelle', 'lasagneplattor',
@@ -1700,9 +1711,10 @@
           'fryst spenat', 'frysta bär', 'frysta hallon', 'frysta blåbär', 'fryst pizza', 'pizza', 'färdigrätt'
         ],
         'Dryck': [
-          'läsk', 'coca-cola', 'cola', 'fanta', 'sprite', 'julmust', 'påskmust', 'mineralvatten',
-          'ramlösa', 'loka', 'vatten', 'kolsyrat vatten', 'juice', 'apelsinjuice', 'äppeljuice',
-          'saft', 'öl', 'folköl', 'alkoholfri öl', 'cider', 'energidryck', 'red bull', 'nocco', 'celsius', 'must'
+          'läsk', 'coca-cola', 'cola', 'pepsi', 'fanta', 'sprite', 'trocadero', 'pommac',
+          'champis', 'julmust', 'påskmust', 'mineralvatten', 'bubbelvatten', 'ramlösa', 'loka',
+          'vatten', 'kolsyrat vatten', 'saft', 'iste', 'glögg', 'öl', 'folköl', 'alkoholfri öl',
+          'cider', 'energidryck', 'red bull', 'nocco', 'celsius', 'must'
         ],
         'Snacks & godis': [
           'chips', 'ostbågar', 'popcorn', 'jordnötter', 'cashewnötter', 'salta pinnar', 'dipp',
@@ -1849,6 +1861,21 @@
       function classifyCategory(itemName) {
         const lower = String(itemName || '').toLowerCase();
         if (lower.includes('jäst')) {
+          return 'Mejeri & ost';
+        }
+        /* Kylda drycker och juice ska alltid till Mejeri & ost (före Frukt & grönt / Dryck) */
+        if (
+          lower.includes('juice') ||
+          lower.includes('jucie') ||
+          lower.includes('jos') ||
+          lower.includes('smoothie') ||
+          lower.includes('drickyoghurt') ||
+          lower.includes('iskaffe') ||
+          lower.includes('havredryck') ||
+          lower.includes('havremjölk') ||
+          lower.includes('mandeldryck') ||
+          lower.includes('sojadryck')
+        ) {
           return 'Mejeri & ost';
         }
         for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
@@ -2496,7 +2523,7 @@
               ? raw.category
               : classifyCategory(cleanName);
 
-            if (cleanName.toLowerCase().includes('jäst')) {
+            if (cleanName.toLowerCase().includes('jäst') || cleanName.toLowerCase().includes('juice')) {
               category = 'Mejeri & ost';
             }
 
@@ -2526,11 +2553,11 @@
           ? 'Extrahera alla ingredienser ur receptet och räkna om mängderna till ' + selectedPortions + ' portioner. ' +
             'Svara ENDAST med en JSON-array av objekt med fälten "name" (svenska), "quantity" (heltal, oftast 1), ' +
             '"amount" (ENDAST vikt eller volym som "500 g", "2 dl", "1,5 l" – skriv ALDRIG stycketal som "2 st" eller "1 lök" i amount), ' +
-            'och "category" (välj exakt en av: ' + categoriesList + '). Lägg alltid jäst under "Mejeri & ost".'
+            'och "category" (välj exakt en av: ' + categoriesList + '). Lägg alltid jäst och juice under "Mejeri & ost".'
           : 'Extrahera alla varor ur inköpslistan. ' +
             'Svara ENDAST med en JSON-array av objekt med fälten "name" (svenska), "quantity" (heltal, standard 1), ' +
             '"amount" (ENDAST vikt eller volym som "500 g", "1,5 l" – skriv ALDRIG stycketal som "2 st" i amount), ' +
-            'och "category" (välj exakt en av: ' + categoriesList + '). Lägg alltid jäst under "Mejeri & ost".';
+            'och "category" (välj exakt en av: ' + categoriesList + '). Lägg alltid jäst och juice under "Mejeri & ost".';
 
         const parts = [{ text: promptText }];
         if (payload.base64Image) {
