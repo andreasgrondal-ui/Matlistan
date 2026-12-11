@@ -1380,7 +1380,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.1</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.3</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -1429,9 +1429,9 @@
         <button type="button" id="addStoreBtn" class="btn-secondary">Lägg till</button>
       </div>
 
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;">
         <span style="font-size:0.88rem;font-weight:700;">Gångordning i butiken</span>
-        <button type="button" id="resetStoreOrderBtn" class="btn-secondary" style="padding:5px 10px;font-size:0.8rem;">Återställ</button>
+        <button type="button" id="saveStoreOrderBtn" class="btn-primary" style="padding:6px 14px;font-size:0.84rem;">Spara</button>
       </div>
       <p class="helper-note">Flytta avdelningarna med pilarna så att listan följer din runda i butiken.</p>
 
@@ -4274,46 +4274,43 @@
           saveState();
           renderStoreModal();
           renderShoppingList();
-          showToast('Butik tillagd');
+          showToast('Butiken "' + name + '" lades till');
         });
 
         document.getElementById('deleteStoreBtn').addEventListener('click', function () {
           if (stores.length <= 1) return;
+          const removed = getActiveStore();
           stores = stores.filter(function (s) { return s.id !== activeStoreId; });
           activeStoreId = stores[0].id;
           saveState();
           renderStoreModal();
           renderShoppingList();
-          showToast('Butiken togs bort');
-        });
-
-        document.getElementById('resetStoreOrderBtn').addEventListener('click', function () {
-          const store = getActiveStore();
-          store.order = Array.isArray(store.defaultOrder)
-            ? store.defaultOrder.slice()
-            : DEFAULT_CATEGORIES.slice();
-          saveState();
-          renderStoreModal();
-          renderShoppingList();
-          showToast('Gångordningen återställdes');
+          showToast('Butiken "' + (removed ? removed.name : '') + '" togs bort');
         });
 
         document.getElementById('storeOrderList').addEventListener('click', function (e) {
           const btn = e.target.closest('[data-move-cat]');
-          if (!btn) return;
+          if (!btn || btn.disabled) return;
           const idx = parseInt(btn.getAttribute('data-move-cat'), 10);
           const dir = parseInt(btn.getAttribute('data-dir'), 10);
           const store = getActiveStore();
+          if (!store || Number.isNaN(idx) || Number.isNaN(dir)) return;
           const targetIdx = idx + dir;
           if (targetIdx < 0 || targetIdx >= store.order.length) return;
-
-          const temp = store.order[idx];
+          const moved = store.order[idx];
           store.order[idx] = store.order[targetIdx];
-          store.order[targetIdx] = temp;
-
+          store.order[targetIdx] = moved;
           saveState();
           renderStoreModal();
           renderShoppingList();
+        });
+
+        document.getElementById('saveStoreOrderBtn').addEventListener('click', function () {
+          const store = getActiveStore();
+          saveState();
+          renderShoppingList();
+          closeModal('storeModal');
+          showToast('Butiksordningen för ' + (store ? store.name : 'butiken') + ' sparades');
         });
 
         document.getElementById('openScanBtn').addEventListener('click', function () {
