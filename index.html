@@ -1528,7 +1528,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.8</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.10</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -2194,8 +2194,8 @@
           'kycklinglår', 'fläskfilé', 'fläskkotlett', 'entrecote', 'ryggbiff', 'oxfilé',
           'högrev', 'grytbitar', 'bacon', 'korv', 'falukorv', 'grillkorv', 'prinskorv',
           'skinka', 'pålägg', 'kalkonpålägg', 'leverpastej', 'salami', 'medvurst', 'kalkon',
-          'köttbullar', 'kebabkött', 'kebab', 'lax', 'laxfilé', 'torsk', 'torskfilé', 'räkor',
-          'stenbitsrom', 'kaviar', 'sill', 'makrill', 'tonfisk', 'fisk'
+          'köttbullar', 'kebabkött', 'kebab', 'lax', 'laxfilé', 'laxsås', 'laxsås på påse',
+          'torsk', 'torskfilé', 'räkor', 'stenbitsrom', 'kaviar', 'sill', 'makrill', 'tonfisk', 'fisk'
         ],
         'Mejeri & ost': [
           'mjölk', 'mellanmjölk', 'standardmjölk', 'lättmjölk', 'havredryck', 'havremjölk',
@@ -2214,7 +2214,9 @@
           'socker', 'strösocker', 'florsocker', 'farinsocker', 'honung', 'sirap', 'bakpulver',
           'vaniljsocker', 'kakao', 'kaffe', 'bryggkaffe', 'te', 'oboy', 'krossade tomater',
           'passerade tomater', 'tomatpuré', 'kokosmjölk', 'bönor', 'kidneybönor', 'svarta bönor',
-          'kikärtor', 'linser', 'majs', 'ströbröd', 'valnötter', 'hasselnötter', 'mandlar', 'russin', 'tacoskal', 'nachos'
+          'kikärtor', 'linser', 'majs', 'ströbröd', 'valnötter', 'hasselnötter', 'mandlar',
+          'sylt', 'jordgubbssylt', 'hallonsylt', 'lingonsylt', 'blåbärssylt', 'marmelad',
+          'tacoskal', 'nachos'
         ],
         'Kryddor, såser & oljor': [
           'salt', 'peppar', 'svartpeppar', 'vitpeppar', 'paprikapulver', 'curry', 'spiskummin',
@@ -2225,7 +2227,8 @@
         ],
         'Frysvaror': [
           'fryst', 'frysta', 'frysta grönsaker', 'vit fisk', 'glass', 'pinnglass', 'pommes',
-          'pommes frites', 'pyttipanna', 'fiskpinnar', 'frysta ärtor', 'ärtor', 'fryst broccoli',
+          'pommes frites', 'pyttipanna', 'fiskpinnar', 'fish and chips', 'fish & chips',
+          'fish and chips-fisk', 'frysta ärtor', 'ärtor', 'fryst broccoli',
           'fryst spenat', 'frysta bär', 'frysta hallon', 'frysta blåbär', 'fryst pizza', 'pizza', 'färdigrätt'
         ],
         'Dryck': [
@@ -2237,7 +2240,10 @@
         'Snacks & godis': [
           'chips', 'ostbågar', 'popcorn', 'jordnötter', 'cashewnötter', 'salta pinnar', 'dipp',
           'godis', 'lösgodis', 'smågodis', 'choklad', 'chokladkaka', 'marabou', 'kex',
-          'ballerina', 'mariekex', 'kexchoklad', 'lakrits', 'vingummi', 'tuggummi'
+          'ballerina', 'mariekex', 'kexchoklad', 'lakrits', 'vingummi', 'tuggummi',
+          'tranbär', 'russin', 'torkad frukt', 'torkade bär', 'torkad mango', 'torkade tranbär',
+          'torkade aprikoser', 'torkad ananas', 'torkade fikon', 'torkade plommon',
+          'katrinplommon', 'dadlar', 'fikon'
         ],
         'Hygien, städ & övrigt': [
           'toalettpapper', 'hushållspapper', 'tvål', 'flytande tvål', 'schampo', 'balsam',
@@ -2415,36 +2421,41 @@
 
         /* 1. Exakt matchning mot nyckelord går alltid först */
         for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
-          for (const kw of keywords) {
-            if (lower === kw) {
-              return category;
-            }
+          if (keywords.includes(lower)) {
+            return category;
           }
         }
 
-        /* 2. Annars väljs det längsta matchande nyckelordet (så t.ex. "köttbullar" slår "bullar" och "korvbröd" slår "korv") */
+        /* 2. Annars väljs det längsta matchande nyckelordet (så t.ex. "torkad mango" slår "mango" och "fish and chips" slår "fisk") */
         const words = lower.split(/[\s,\-–—/()]+/).filter(Boolean);
+        const normalizedText = ' ' + words.join(' ') + ' ';
         let bestCategory = '';
         let bestScore = 0;
 
         for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
           for (const kw of keywords) {
+            const isWholePhrase = normalizedText.includes(' ' + kw + ' ');
             let matched = false;
             if (kw.length <= 3) {
               /* Korta ord som "te", "öl", "fil", "ost" kräver egen ordträff så de inte matchar inuti andra ord */
-              matched = words.includes(kw);
+              matched = isWholePhrase;
             } else {
-              matched = lower.includes(kw);
+              matched = isWholePhrase || lower.includes(kw);
             }
 
             if (matched) {
-              const score = kw.length + (words.includes(kw) ? 100 : 0);
+              const score = kw.length + (isWholePhrase ? 100 : 0);
               if (score > bestScore) {
                 bestScore = score;
                 bestCategory = category;
               }
             }
           }
+        }
+
+        /* All torkad frukt (t.ex. torkad mango, torkade äpplen) hamnar under Snacks & godis */
+        if (bestCategory === 'Frukt & grönt' && (words.includes('torkad') || words.includes('torkade'))) {
+          return 'Snacks & godis';
         }
 
         return bestCategory || 'Hygien, städ & övrigt';
@@ -2464,12 +2475,9 @@
       function normalizeItem(raw) {
         const qty = Math.max(1, Math.min(99, parseInt(raw.quantity, 10) || 1));
         const rawName = String(raw.name || '').trim() || 'Vara';
-        let cat = DEFAULT_CATEGORIES.includes(raw.category)
+        const cat = DEFAULT_CATEGORIES.includes(raw.category)
           ? raw.category
           : classifyCategory(rawName);
-        if (rawName.toLowerCase().includes('jäst')) {
-          cat = 'Mejeri & ost';
-        }
         return {
           id: raw.id || generateId(),
           name: rawName,
@@ -3599,13 +3607,20 @@
             const newName = applySpellingFix(document.getElementById('editItemNameInput').value);
             if (newName) item.name = newName;
             const chosenCat = document.getElementById('editItemCategorySelect').value;
-            item.category = item.name.toLowerCase().includes('jäst') ? 'Mejeri & ost' : chosenCat;
+            item.category = chosenCat;
           }
           editingItemId = null;
           saveState();
           renderShoppingList();
           closeModal('editItemModal');
           showToast('Varan uppdaterades');
+        });
+
+        document.getElementById('editItemNameInput').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('saveEditingItemBtn').click();
+          }
         });
 
         document.getElementById('deleteEditingItemBtn').addEventListener('click', function () {
@@ -3807,6 +3822,13 @@
           saveState();
           renderListTabs();
           renderShoppingList();
+        });
+
+        document.getElementById('newListNameInput').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('createListConfirmBtn').click();
+          }
         });
 
         document.getElementById('openStoreBtn').addEventListener('click', function () {
@@ -4755,6 +4777,13 @@
           renderStoreListStep();
           renderShoppingList();
           showToast('Butiken "' + name + '" lades till och valdes');
+        });
+
+        document.getElementById('newStoreNameInput').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('addStoreBtn').click();
+          }
         });
 
         document.getElementById('deleteStoreBtn').addEventListener('click', function () {
