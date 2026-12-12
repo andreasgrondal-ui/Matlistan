@@ -174,6 +174,30 @@
       color: #FFFFFF;
     }
 
+    .list-tab-remove {
+      width: 20px;
+      height: 20px;
+      margin-left: 2px;
+      margin-right: -4px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.15s;
+    }
+
+    .list-tab-remove:hover {
+      background: rgba(255, 255, 255, 0.38);
+    }
+
     .list-tab-add {
       padding: 7px 13px;
       border-radius: 999px;
@@ -1501,7 +1525,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.6</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.7</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -1588,6 +1612,21 @@
       <div style="display:flex;gap:8px;margin-top:12px;">
         <button type="button" class="btn-secondary" data-close-modal="newListModal">Avbryt</button>
         <button type="button" id="createListConfirmBtn" class="btn-primary" style="flex:1;">Skapa lista</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Bekräfta borttagning av lista -->
+  <div id="deleteListModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deleteListModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="deleteListModalTitle">Ta bort matlista?</h2>
+        <button type="button" class="close-modal-btn" data-close-modal="deleteListModal" aria-label="Stäng">✕</button>
+      </div>
+      <p id="deleteListModalMessage" style="margin:0 0 14px;font-size:0.94rem;color:var(--text-muted);"></p>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn-secondary" data-close-modal="deleteListModal" style="flex:1;">Avbryt</button>
+        <button type="button" id="confirmDeleteListBtn" class="btn-danger-soft" style="flex:1;">Ta bort lista</button>
       </div>
     </div>
   </div>
@@ -2133,7 +2172,7 @@
           'högrev', 'grytbitar', 'bacon', 'korv', 'falukorv', 'grillkorv', 'prinskorv',
           'skinka', 'pålägg', 'kalkonpålägg', 'leverpastej', 'salami', 'medvurst', 'kalkon',
           'köttbullar', 'kebabkött', 'kebab', 'lax', 'laxfilé', 'torsk', 'torskfilé', 'räkor',
-          'sill', 'makrill', 'tonfisk', 'fisk'
+          'stenbitsrom', 'kaviar', 'sill', 'makrill', 'tonfisk', 'fisk'
         ],
         'Mejeri & ost': [
           'mjölk', 'mellanmjölk', 'standardmjölk', 'lättmjölk', 'havredryck', 'havremjölk',
@@ -2142,6 +2181,7 @@
           'smör', 'bregott', 'margarin', 'ost', 'hårdost', 'prästost', 'herrgård', 'grevé',
           'riven ost', 'mozzarella', 'fetaost', 'halloumi', 'parmesan', 'färskost',
           'philadelphia', 'ägg', 'jäst', 'torrjäst', 'färsk jäst',
+          'gnocchi', 'färsk pasta', 'tortellini', 'ravioli',
           'juice', 'apelsinjuice', 'äppeljuice', 'tropisk juice', 'smoothie', 'iskaffe'
         ],
         'Torrvaror & skafferi': [
@@ -2199,6 +2239,7 @@
       let soundEnabled = true;
       let checkedExpanded = false;
       let editingItemId = null;
+      let pendingDeleteListId = null;
 
       /* Tillstånd för modalen "Antal & mängd" */
       let qtyModalItemId = null;
@@ -2326,8 +2367,10 @@
       }
 
       function classifyCategory(itemName) {
-        const lower = String(itemName || '').toLowerCase();
-        if (lower.includes('jäst')) {
+        const lower = String(itemName || '').trim().toLowerCase();
+        if (!lower) return 'Hygien, städ & övrigt';
+
+        if (lower.includes('jäst') || lower.includes('gnocchi')) {
           return 'Mejeri & ost';
         }
         /* Kylda drycker och juice ska alltid till Mejeri & ost (före Frukt & grönt / Dryck) */
@@ -2345,14 +2388,42 @@
         ) {
           return 'Mejeri & ost';
         }
+
+        /* 1. Exakt matchning mot nyckelord går alltid först */
         for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
           for (const kw of keywords) {
-            if (lower === kw || lower.includes(kw)) {
+            if (lower === kw) {
               return category;
             }
           }
         }
-        return 'Hygien, städ & övrigt';
+
+        /* 2. Annars väljs det längsta matchande nyckelordet (så t.ex. "köttbullar" slår "bullar" och "korvbröd" slår "korv") */
+        const words = lower.split(/[\s,\-–—/()]+/).filter(Boolean);
+        let bestCategory = '';
+        let bestScore = 0;
+
+        for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
+          for (const kw of keywords) {
+            let matched = false;
+            if (kw.length <= 3) {
+              /* Korta ord som "te", "öl", "fil", "ost" kräver egen ordträff så de inte matchar inuti andra ord */
+              matched = words.includes(kw);
+            } else {
+              matched = lower.includes(kw);
+            }
+
+            if (matched) {
+              const score = kw.length + (words.includes(kw) ? 100 : 0);
+              if (score > bestScore) {
+                bestScore = score;
+                bestCategory = category;
+              }
+            }
+          }
+        }
+
+        return bestCategory || 'Hygien, städ & övrigt';
       }
 
       function formatQtyBadge(qty) {
@@ -2686,16 +2757,33 @@
         let html = '';
         lists.forEach(function (list) {
           const isActive = list.id === activeListId;
+          const removeBtnHtml = (isActive && lists.length > 1)
+            ? '<span role="button" tabindex="0" class="list-tab-remove" data-delete-list-id="' + escapeHtml(list.id) + '" title="Ta bort listan ' + escapeHtml(list.name) + '" aria-label="Ta bort listan ' + escapeHtml(list.name) + '">✕</span>'
+            : '';
           html +=
             '<button type="button" class="list-tab' + (isActive ? ' active' : '') + '" data-list-id="' + escapeHtml(list.id) + '">' +
               '<span>' + escapeHtml(list.name) + '</span>' +
+              removeBtnHtml +
             '</button>';
         });
         html += '<button type="button" id="openNewListBtn" class="list-tab-add">+ Ny lista</button>';
-        if (lists.length > 1) {
-          html += '<button type="button" id="deleteActiveListBtn" class="list-tab-add" style="color:var(--danger);border-color:#F5C2C2;">Ta bort lista</button>';
-        }
         bar.innerHTML = html;
+      }
+
+      function deleteListById(listId) {
+        if (lists.length <= 1) return;
+        const target = lists.find(function (l) { return l.id === listId; });
+        if (!target) return;
+        lists = lists.filter(function (l) { return l.id !== listId; });
+        delete itemsByList[listId];
+        if (activeListId === listId) {
+          activeListId = lists[0].id;
+        }
+        checkedExpanded = false;
+        saveState();
+        renderListTabs();
+        renderShoppingList();
+        showToast('Listan "' + target.name + '" togs bort');
       }
 
       function renderShoppingList() {
@@ -3541,6 +3629,26 @@
         });
 
         document.getElementById('listBar').addEventListener('click', function (e) {
+          const removeTrigger = e.target.closest('[data-delete-list-id]');
+          if (removeTrigger && lists.length > 1) {
+            e.stopPropagation();
+            const targetId = removeTrigger.getAttribute('data-delete-list-id');
+            const targetList = lists.find(function (l) { return l.id === targetId; });
+            if (!targetList) return;
+            const itemCount = (itemsByList[targetId] || []).length;
+            if (itemCount === 0) {
+              deleteListById(targetId);
+            } else {
+              pendingDeleteListId = targetId;
+              const msgEl = document.getElementById('deleteListModalMessage');
+              if (msgEl) {
+                msgEl.textContent = 'Vill du ta bort "' + targetList.name + '" (' + itemCount + ' ' + (itemCount === 1 ? 'vara' : 'varor') + ')?';
+              }
+              openModal('deleteListModal');
+            }
+            return;
+          }
+
           const tab = e.target.closest('[data-list-id]');
           if (tab) {
             activeListId = tab.getAttribute('data-list-id');
@@ -3557,17 +3665,14 @@
             setTimeout(function () { document.getElementById('newListNameInput').focus(); }, 60);
             return;
           }
+        });
 
-          if (e.target.closest('#deleteActiveListBtn') && lists.length > 1) {
-            const removedId = activeListId;
-            lists = lists.filter(function (l) { return l.id !== removedId; });
-            delete itemsByList[removedId];
-            activeListId = lists[0].id;
-            saveState();
-            renderListTabs();
-            renderShoppingList();
-            showToast('Listan togs bort');
-          }
+        document.getElementById('confirmDeleteListBtn').addEventListener('click', function () {
+          if (!pendingDeleteListId) return;
+          const idToRemove = pendingDeleteListId;
+          pendingDeleteListId = null;
+          closeModal('deleteListModal');
+          deleteListById(idToRemove);
         });
 
         document.getElementById('createListConfirmBtn').addEventListener('click', function () {
