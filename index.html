@@ -166,6 +166,9 @@
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     .list-tab.active {
@@ -1525,7 +1528,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.7</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.8</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -1627,6 +1630,26 @@
       <div style="display:flex;gap:8px;">
         <button type="button" class="btn-secondary" data-close-modal="deleteListModal" style="flex:1;">Avbryt</button>
         <button type="button" id="confirmDeleteListBtn" class="btn-danger-soft" style="flex:1;">Ta bort lista</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Byt namn på lista -->
+  <div id="renameListModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="renameListModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="renameListModalTitle">Byt namn på lista</h2>
+        <button type="button" class="close-modal-btn" data-close-modal="renameListModal" aria-label="Stäng">✕</button>
+      </div>
+      <input
+        type="text"
+        id="renameListNameInput"
+        class="input-field"
+        placeholder="Nytt namn på listan..."
+      />
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button type="button" class="btn-secondary" data-close-modal="renameListModal">Avbryt</button>
+        <button type="button" id="saveRenameListBtn" class="btn-primary" style="flex:1;">Spara namn</button>
       </div>
     </div>
   </div>
@@ -2240,6 +2263,7 @@
       let checkedExpanded = false;
       let editingItemId = null;
       let pendingDeleteListId = null;
+      let renamingListId = null;
 
       /* Tillstånd för modalen "Antal & mängd" */
       let qtyModalItemId = null;
@@ -3629,6 +3653,11 @@
         });
 
         document.getElementById('listBar').addEventListener('click', function (e) {
+          if (suppressNextListTabClick) {
+            suppressNextListTabClick = false;
+            return;
+          }
+
           const removeTrigger = e.target.closest('[data-delete-list-id]');
           if (removeTrigger && lists.length > 1) {
             e.stopPropagation();
@@ -3664,6 +3693,97 @@
             openModal('newListModal');
             setTimeout(function () { document.getElementById('newListNameInput').focus(); }, 60);
             return;
+          }
+        });
+
+        /* Långtryck (hålla in) på en listflik för att byta namn på matlistan */
+        let listLongPressTimer = null;
+        let listLongPressStartX = 0;
+        let listLongPressStartY = 0;
+        let suppressNextListTabClick = false;
+        const listBarEl = document.getElementById('listBar');
+
+        function cancelListLongPress() {
+          if (listLongPressTimer) {
+            clearTimeout(listLongPressTimer);
+            listLongPressTimer = null;
+          }
+        }
+
+        function openRenameListModal(listId) {
+          const targetList = lists.find(function (l) { return l.id === listId; });
+          if (!targetList) return;
+          renamingListId = targetList.id;
+          const input = document.getElementById('renameListNameInput');
+          input.value = targetList.name;
+          openModal('renameListModal');
+          setTimeout(function () {
+            input.focus();
+            input.select();
+          }, 60);
+        }
+
+        function saveRenamedList() {
+          if (!renamingListId) return;
+          const input = document.getElementById('renameListNameInput');
+          const newName = input.value.trim();
+          if (!newName) return;
+          const targetList = lists.find(function (l) { return l.id === renamingListId; });
+          if (targetList) {
+            targetList.name = newName;
+            saveState();
+            renderListTabs();
+            showToast('Listan bytte namn till "' + newName + '"');
+          }
+          renamingListId = null;
+          closeModal('renameListModal');
+        }
+
+        listBarEl.addEventListener('pointerdown', function (e) {
+          if (e.button && e.button !== 0) return;
+          if (e.target.closest('[data-delete-list-id]')) return;
+          const tab = e.target.closest('[data-list-id]');
+          if (!tab) return;
+
+          const targetId = tab.getAttribute('data-list-id');
+          listLongPressStartX = e.clientX;
+          listLongPressStartY = e.clientY;
+          cancelListLongPress();
+
+          listLongPressTimer = setTimeout(function () {
+            listLongPressTimer = null;
+            suppressNextListTabClick = true;
+            if (navigator.vibrate) {
+              try { navigator.vibrate(25); } catch (err) {}
+            }
+            openRenameListModal(targetId);
+          }, 500);
+        });
+
+        listBarEl.addEventListener('pointermove', function (e) {
+          if (!listLongPressTimer) return;
+          const dx = Math.abs(e.clientX - listLongPressStartX);
+          const dy = Math.abs(e.clientY - listLongPressStartY);
+          if (dx > 10 || dy > 10) {
+            cancelListLongPress();
+          }
+        });
+
+        listBarEl.addEventListener('pointerup', cancelListLongPress);
+        listBarEl.addEventListener('pointercancel', cancelListLongPress);
+        listBarEl.addEventListener('pointerleave', cancelListLongPress);
+
+        listBarEl.addEventListener('contextmenu', function (e) {
+          if (e.target.closest('[data-list-id]')) {
+            e.preventDefault();
+          }
+        });
+
+        document.getElementById('saveRenameListBtn').addEventListener('click', saveRenamedList);
+        document.getElementById('renameListNameInput').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            saveRenamedList();
           }
         });
 
