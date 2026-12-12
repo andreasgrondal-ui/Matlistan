@@ -1528,7 +1528,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.13</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.14</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -2482,6 +2482,7 @@
         }
 
         /* 2. Annars väljs det längsta matchande nyckelordet (så t.ex. "torkad mango" slår "mango" och "fish and chips" slår "fisk") */
+        const words = lower.split(/[\s,\-–—/()]+/).filter(Boolean);
         const normalizedText = ' ' + words.join(' ') + ' ';
         let bestCategory = '';
         let bestScore = 0;
@@ -4652,90 +4653,27 @@
         });
 
         document.getElementById('parsePastedListBtn').addEventListener('click', function () {
-          const rawText = document.getElementById('pasteListTextarea').value.trim();
-          if (!rawText) {
-            showPasteListError('Klistra in en inköpslista i rutan först.');
-            return;
-          }
+          try {
+            const rawText = document.getElementById('pasteListTextarea').value.trim();
+            if (!rawText) {
+              showPasteListError('Klistra in en inköpslista i rutan först.');
+              return;
+            }
 
-          const parsed = parsePastedShoppingListText(rawText);
-          if (!parsed) {
-            showPasteListError('Kunde inte hitta några varor i texten. Kontrollera att du kopierat hela listan.');
-            return;
-          }
+            const parsed = parsePastedShoppingListText(rawText);
+            if (!parsed) {
+              showPasteListError('Kunde inte hitta några varor i texten. Kontrollera att du kopierat hela listan.');
+              return;
+            }
 
-          closeModal('shareModal');
-          pendingImportData = parsed;
-          renderImportPreviewModal();
-          openModal('importListModal');
-          playPopSound();
-        });
-
-        document.getElementById('pickQrImageBtn').addEventListener('click', function () {
-          const errBox = document.getElementById('qrReadErrorBox');
-          if (errBox) {
-            errBox.style.display = 'none';
-            errBox.textContent = '';
-          }
-          const inp = document.getElementById('qrImageFileInput');
-          inp.value = '';
-          inp.click();
-        });
-
-        document.getElementById('qrImageFileInput').addEventListener('change', function (e) {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          decodeQrFromImageFile(file)
-            .then(function (qrText) {
-              return handleDecodedQrPayload(qrText);
-            })
-            .catch(function (err) {
-              showQrReadError(err && err.message ? err.message : 'Kunde inte läsa QR-koden.');
-            });
-        });
-
-        document.getElementById('startQrCameraBtn').addEventListener('click', function () {
-          startQrCameraScan();
-        });
-
-        document.getElementById('stopQrCameraBtn').addEventListener('click', function () {
-          stopQrCameraScan();
-        });
-
-        document.getElementById('qrReadBackBtn').addEventListener('click', function () {
-          resetShareModalToMenu();
-        });
-
-        document.getElementById('closeShareModalBtn').addEventListener('click', function () {
-          stopQrCameraScan();
-          closeModal('shareModal');
-        });
-
-        document.getElementById('shareAsPlainTextBtn').addEventListener('click', function () {
-          const shareText = buildShareableListText();
-          if (!shareText) {
             closeModal('shareModal');
-            showToast('Listan är tom – inget att dela ännu');
-            return;
-          }
-
-          const activeList = lists.find(function (l) { return l.id === activeListId; });
-          const shareTitle = activeList ? activeList.name : 'Matlistan';
-
-          copyTextFallback(shareText);
-          closeModal('shareModal');
-
-          if (navigator.share) {
-            navigator.share({
-              title: shareTitle,
-              text: shareText
-            }).catch(function (err) {
-              if (!err || err.name !== 'AbortError') {
-                showToast('Listan kopierad – klistra in i SMS!');
-              }
-            });
-          } else {
-            showToast('Listan kopierad – klistra in i SMS!');
+            pendingImportData = parsed;
+            renderImportPreviewModal();
+            openModal('importListModal');
+            playPopSound();
+          } catch (err) {
+            console.error('Kunde inte läsa in inklistrad lista:', err);
+            showPasteListError('Något gick fel när listan skulle tolkas. Prova igen.');
           }
         });
 
