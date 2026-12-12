@@ -1528,7 +1528,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.12</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.13</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -2450,6 +2450,11 @@
         const lower = String(itemName || '').trim().toLowerCase();
         if (!lower) return 'Hygien, städ & övrigt';
 
+        /* Varor som uttryckligen är frysta (t.ex. "fryst kycklingfilé", "frysta jordgubbar", "lax (fryst)") hamnar alltid under Frysvaror */
+        if (/(?:^|[\s,\-–—/()])(?:djup)?frysta?(?:$|[\s,\-–—/()])/.test(lower)) {
+          return 'Frysvaror';
+        }
+
         if (lower.includes('jäst') || lower.includes('gnocchi')) {
           return 'Mejeri & ost';
         }
@@ -2477,7 +2482,6 @@
         }
 
         /* 2. Annars väljs det längsta matchande nyckelordet (så t.ex. "torkad mango" slår "mango" och "fish and chips" slår "fisk") */
-        const words = lower.split(/[\s,\-–—/()]+/).filter(Boolean);
         const normalizedText = ' ' + words.join(' ') + ' ';
         let bestCategory = '';
         let bestScore = 0;
