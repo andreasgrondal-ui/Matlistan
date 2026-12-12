@@ -1528,7 +1528,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.10</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.12</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -2331,18 +2331,73 @@
         let rest = String(rawInput || '').trim();
         let quantity = 1;
         let amount = '';
+        let approxNote = '';
 
-        const qtyPrefixMatch = rest.match(/^(\d{1,2})\s*(?:st|stycken|pkt|paket|förp|påsar|påse|burkar|burk|flaskor|flaska|x)?(?=\s+|$)/i);
-        if (qtyPrefixMatch) {
-          const afterNum = rest.slice(qtyPrefixMatch[0].length).trim();
-          const hasExplicitUnit = /^\d{1,2}\s*(?:st|stycken|pkt|paket|förp|påsar|påse|burkar|burk|flaskor|flaska|x)\b/i.test(rest);
-          const startsWithWeightOrVol = /^(?:kg|hg|g|gr|gram|l|liter|dl|cl|ml)\b/i.test(afterNum);
-          if (afterNum && (hasExplicitUnit || !startsWithWeightOrVol)) {
-            quantity = Math.max(1, Math.min(99, parseInt(qtyPrefixMatch[1], 10) || 1));
-            rest = afterNum;
+        /* 1. "ca" / "cirka" före antal i början, t.ex. "ca 20 st korvbröd" eller "ca 20 korvbröd" */
+        const approxPrefixMatch = rest.match(/^(?:ca\.?|cirka)\s*(\d{1,2})\s*(st|stycken|pkt|paket|förp|påsar|påse|burkar|burk|flaskor|flaska)?(?=\s+|$)/i);
+        if (approxPrefixMatch) {
+          const afterApprox = rest.slice(approxPrefixMatch[0].length).trim();
+          const startsWithWeightOrVol = /^(?:kg|hg|g|gr|gram|l|liter|dl|cl|ml)\b/i.test(afterApprox);
+          if (afterApprox && !startsWithWeightOrVol) {
+            quantity = Math.max(1, Math.min(99, parseInt(approxPrefixMatch[1], 10) || 1));
+            const unitLabel = approxPrefixMatch[2] ? approxPrefixMatch[2].toLowerCase() : 'st';
+            approxNote = '(ca ' + quantity + ' ' + unitLabel + ')';
+            rest = afterApprox;
           }
         }
 
+        /* 2. "ca" / "cirka" före antal i slutet (med eller utan parentes), t.ex. "Korvbröd ca 20 st" eller "Korvbröd (ca 20 st)" */
+        if (!approxNote) {
+          const approxEndMatch = rest.match(/\s*\(?\s*(?:ca\.?|cirka)\s*(\d{1,2})(?:\s*(st|stycken|pkt|paket|förp|påsar|påse|burkar|burk|flaskor|flaska))?\s*\)?$/i);
+          if (approxEndMatch && rest.slice(0, approxEndMatch.index).trim()) {
+            quantity = Math.max(1, Math.min(99, parseInt(approxEndMatch[1], 10) || 1));
+            const unitLabel = approxEndMatch[2] ? approxEndMatch[2].toLowerCase() : 'st';
+            approxNote = '(ca ' + quantity + ' ' + unitLabel + ')';
+            rest = rest.slice(0, approxEndMatch.index).trim();
+            /* Ta även bort eventuellt dubblerat antal i början, t.ex. "20 st Korvbröd (ca 20 st)" */
+            const dupPrefixMatch = rest.match(/^(\d{1,2})\s*(?:[x×]|st|stycken|pkt|paket|förp|påsar|påse|burkar|burk|flaskor|flaska)\s+/i);
+            if (dupPrefixMatch && rest.slice(dupPrefixMatch[0].length).trim()) {
+              rest = rest.slice(dupPrefixMatch[0].length).trim();
+            }
+          }
+        }
+
+        /* 3. Antal i början, t.ex. "2x mjölk", "2xMjölk", "2 st mjölk", "2 pkt gnocchi" eller "2 mjölk" */
+        if (quantity === 1 && !approxNote) {
+          const xPrefixMatch = rest.match(/^(\d{1,2})\s*[x×]\s*(.+)$/i);
+          if (xPrefixMatch && xPrefixMatch[2].trim()) {
+            quantity = Math.max(1, Math.min(99, parseInt(xPrefixMatch[1], 10) || 1));
+            rest = xPrefixMatch[2].trim();
+          } else {
+            const unitPrefixMatch = rest.match(/^(\d{1,2})\s*(st|stycken|pkt|paket|förp|påsar|påse|burkar|burk|flaskor|flaska)\b\s+(.+)$/i);
+            if (unitPrefixMatch && unitPrefixMatch[3].trim()) {
+              quantity = Math.max(1, Math.min(99, parseInt(unitPrefixMatch[1], 10) || 1));
+              rest = unitPrefixMatch[3].trim();
+            } else {
+              const bareNumMatch = rest.match(/^(\d{1,2})\s+(.+)$/);
+              if (bareNumMatch && bareNumMatch[2].trim()) {
+                const afterNum = bareNumMatch[2].trim();
+                const startsWithWeightOrVol = /^(?:kg|hg|g|gr|gram|l|liter|dl|cl|ml)\b/i.test(afterNum);
+                if (!startsWithWeightOrVol) {
+                  quantity = Math.max(1, Math.min(99, parseInt(bareNumMatch[1], 10) || 1));
+                  rest = afterNum;
+                }
+              }
+            }
+          }
+        }
+
+        /* 4. Antal i slutet med "×2", "x2", "2x", "2×" eller "2 st" (före vikt/volym så t.ex. "Gräddfil 5 dl ×2" funkar) */
+        if (quantity === 1 && !approxNote) {
+          const qtyEndMatch = rest.match(/\s+(?:[x×]\s*(\d{1,2})|(\d{1,2})\s*(?:[x×]|st|stycken|pkt|paket|förp))$/i);
+          if (qtyEndMatch && rest.slice(0, qtyEndMatch.index).trim()) {
+            const matchedNum = qtyEndMatch[1] || qtyEndMatch[2];
+            quantity = Math.max(1, Math.min(99, parseInt(matchedNum, 10) || 1));
+            rest = rest.slice(0, qtyEndMatch.index).trim();
+          }
+        }
+
+        /* 5. Vikt eller volym i början eller slutet */
         const amountStartMatch = rest.match(/^(\d+(?:[.,]\d+)?)\s*(kg|hg|g|gr|gram|l|liter|dl|cl|ml)\b\s*/i);
         if (amountStartMatch) {
           const unitNorm = amountStartMatch[2].toLowerCase() === 'gr' || amountStartMatch[2].toLowerCase() === 'gram'
@@ -2361,16 +2416,11 @@
           }
         }
 
-        if (quantity === 1) {
-          const qtyEndMatch = rest.match(/\s+(\d{1,2})\s*(?:st|stycken|pkt|paket|förp)$/i);
-          if (qtyEndMatch && rest.slice(0, qtyEndMatch.index).trim()) {
-            quantity = Math.max(1, Math.min(99, parseInt(qtyEndMatch[1], 10) || 1));
-            rest = rest.slice(0, qtyEndMatch.index).trim();
-          }
-        }
+        const baseName = rest ? applySpellingFix(rest) : String(rawInput || '').trim();
+        const finalName = approxNote ? (baseName + ' ' + approxNote) : baseName;
 
         return {
-          name: rest || String(rawInput || '').trim(),
+          name: finalName,
           quantity: quantity,
           amount: amount
         };
@@ -3861,7 +3911,8 @@
             lines.push('');
             lines.push(category.toUpperCase());
             group.forEach(function (item) {
-              const qtyPart = item.quantity > 1 ? item.quantity + ' st ' : '';
+              const hasApproxInName = /\(\s*(?:ca\.?|cirka)\s*\d+/i.test(item.name);
+              const qtyPart = (item.quantity > 1 && !hasApproxInName) ? item.quantity + ' st ' : '';
               const amtPart = item.amount ? ' (' + item.amount + ')' : '';
               lines.push('• ' + qtyPart + item.name + amtPart);
             });
@@ -3923,17 +3974,38 @@
         /* Tolka inklistrad inköpslista (både Matlistans eget format och vanliga textlistor från SMS/WhatsApp) */
         function parsePastedShoppingListText(rawText) {
           const rawLines = String(rawText || '')
+            .replace(/\uFEFF/g, '')
             .replace(/\r\n/g, '\n')
             .split('\n')
-            .map(function (l) { return l.trim(); })
+            .map(function (l) { return l.replace(/[\u200B-\u200D]/g, '').replace(/\u00A0/g, ' ').trim(); })
             .filter(Boolean);
 
           if (rawLines.length === 0) return null;
 
+          function normalizeCatKey(str) {
+            return String(str || '')
+              .replace(/&amp;/gi, '&')
+              .replace(/^[\s•●◦▪▫\-–—*_#☐☑✓✔\[\]xX]+/, '')
+              .replace(/[\s\-–—*_#:]+$/, '')
+              .replace(/\s*\(\s*\d+\s*(?:st|varor|vara)?\s*\)\s*$/i, '')
+              .replace(/\s+och\s+/gi, ' & ')
+              .replace(/\s*&\s*/g, ' & ')
+              .replace(/\s*,\s*/g, ', ')
+              .replace(/\s+/g, ' ')
+              .trim()
+              .toLowerCase();
+          }
+
           const categoryLookup = {};
           DEFAULT_CATEGORIES.forEach(function (cat) {
-            categoryLookup[cat.toLowerCase()] = cat;
+            categoryLookup[normalizeCatKey(cat)] = cat;
           });
+          categoryLookup[normalizeCatKey('Dryck, snacks & godis')] = 'Dryck';
+
+          function matchCategoryHeader(lineStr) {
+            const key = normalizeCatKey(lineStr);
+            return key ? (categoryLookup[key] || '') : '';
+          }
 
           let listName = 'Delad matlista';
           let startIdx = 0;
@@ -3941,9 +4013,9 @@
           /* Känn igen Matlistans rubrikrad, t.ex. "Veckohandling (ICA Maxi Ingelsta)" */
           const firstLine = rawLines[0];
           const secondLine = rawLines[1] || '';
-          const firstIsCategory = Boolean(categoryLookup[firstLine.replace(/:$/, '').toLowerCase()]);
+          const firstIsCategory = Boolean(matchCategoryHeader(firstLine));
           const firstLooksLikeBullet = /^[•\-–—*☐☑✓✔\[\d]/.test(firstLine);
-          const secondIsCategory = Boolean(categoryLookup[secondLine.replace(/:$/, '').toLowerCase()]);
+          const secondIsCategory = Boolean(matchCategoryHeader(secondLine));
           const firstHasStoreSuffix = /^.+\s*\([^)]+\)$/.test(firstLine) && !/\d+\s*(kg|hg|g|gr|gram|l|liter|dl|cl|ml)\)$/i.test(firstLine);
 
           if (!firstIsCategory && !firstLooksLikeBullet && (secondIsCategory || firstHasStoreSuffix)) {
@@ -3957,10 +4029,10 @@
           for (let i = startIdx; i < rawLines.length; i++) {
             const line = rawLines[i];
 
-            /* Kolla om raden är en avdelningsrubrik (t.ex. "FRUKT & GRÖNT") */
-            const catKey = line.replace(/:$/, '').trim().toLowerCase();
-            if (categoryLookup[catKey]) {
-              currentCategory = categoryLookup[catKey];
+            /* Kolla om raden är en avdelningsrubrik (t.ex. "FRUKT & GRÖNT" eller "*TORRVAROR & SKAFFERI*") */
+            const matchedCat = matchCategoryHeader(line);
+            if (matchedCat) {
+              currentCategory = matchedCat;
               continue;
             }
 
@@ -3971,12 +4043,23 @@
 
             if (!cleaned) continue;
 
+            /* Extra säkerhet ifall avdelningsrubriken hade punkt eller numrering framför sig */
+            const cleanedCat = matchCategoryHeader(cleaned);
+            if (cleanedCat) {
+              currentCategory = cleanedCat;
+              continue;
+            }
+
             /* Plocka ut eventuell vikt/volym inom parentes i slutet, t.ex. "2 st Mellanmjölk (1,5 l)" */
             let parenAmount = '';
             const parenMatch = cleaned.match(/\s*\(([^()]{1,24})\)\s*$/);
             if (parenMatch) {
-              parenAmount = parenMatch[1].trim();
-              cleaned = cleaned.slice(0, parenMatch.index).trim();
+              const parenInner = parenMatch[1].trim();
+              const isApproxCount = /^(?:ca\.?|cirka)\s*\d{1,2}(?:\s*(?:st|stycken|pkt|paket|förp|påsar|påse|burkar|burk|flaskor|flaska))?$/i.test(parenInner);
+              if (!isApproxCount) {
+                parenAmount = parenInner;
+                cleaned = cleaned.slice(0, parenMatch.index).trim();
+              }
             }
 
             const parsed = parseSmartItemInput(cleaned);
