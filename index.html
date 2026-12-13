@@ -1528,7 +1528,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.14</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.15</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -3950,6 +3950,43 @@
           openModal('shareModal');
         });
 
+        document.getElementById('closeShareModalBtn').addEventListener('click', function () {
+          stopQrCameraScan();
+          closeModal('shareModal');
+        });
+
+        document.getElementById('shareAsPlainTextBtn').addEventListener('click', async function () {
+          const text = buildShareableListText();
+          if (!text) {
+            showToast('Listan är tom – inget att dela ännu');
+            return;
+          }
+
+          const activeList = lists.find(function (l) { return l.id === activeListId; });
+          const shareTitle = activeList ? activeList.name : 'Matlistan';
+
+          if (navigator.share) {
+            try {
+              await navigator.share({
+                title: shareTitle,
+                text: text
+              });
+              closeModal('shareModal');
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+
+          const copied = copyTextFallback(text);
+          closeModal('shareModal');
+          if (copied) {
+            showToast('Listan kopierades – klistra in i SMS eller WhatsApp!');
+          } else {
+            showToast('Kunde inte kopiera listan automatiskt');
+          }
+        });
+
         function resetShareModalToMenu() {
           stopQrCameraScan();
           document.getElementById('shareModalTitle').textContent = 'Dela eller ta emot';
@@ -4605,6 +4642,42 @@
           }
         });
 
+        document.getElementById('pickQrImageBtn').addEventListener('click', function () {
+          const inp = document.getElementById('qrImageFileInput');
+          if (!inp) return;
+          inp.value = '';
+          inp.click();
+        });
+
+        document.getElementById('qrImageFileInput').addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const errBox = document.getElementById('qrReadErrorBox');
+          if (errBox) {
+            errBox.style.display = 'none';
+            errBox.textContent = '';
+          }
+          decodeQrFromImageFile(file)
+            .then(function (qrText) {
+              return handleDecodedQrPayload(qrText);
+            })
+            .catch(function (err) {
+              showQrReadError(err && err.message ? err.message : 'Kunde inte läsa av QR-koden.');
+            });
+        });
+
+        document.getElementById('startQrCameraBtn').addEventListener('click', function () {
+          startQrCameraScan();
+        });
+
+        document.getElementById('stopQrCameraBtn').addEventListener('click', function () {
+          stopQrCameraScan();
+        });
+
+        document.getElementById('qrReadBackBtn').addEventListener('click', function () {
+          resetShareModalToMenu();
+        });
+
         document.getElementById('openPasteListBtn').addEventListener('click', function () {
           document.getElementById('shareModalTitle').textContent = 'Klistra in mottagen lista';
           document.getElementById('shareStepMenu').style.display = 'none';
@@ -4616,10 +4689,10 @@
             errBox.style.display = 'none';
             errBox.textContent = '';
           }
-          const ta = document.getElementById('pasteListTextarea');
-          if (ta) {
-            ta.value = '';
-            setTimeout(function () { ta.focus(); }, 60);
+          const textarea = document.getElementById('pasteListTextarea');
+          if (textarea) {
+            textarea.value = '';
+            setTimeout(function () { textarea.focus(); }, 60);
           }
         });
 
@@ -4628,44 +4701,48 @@
         });
 
         document.getElementById('pasteFromClipboardBtn').addEventListener('click', async function () {
+          const textarea = document.getElementById('pasteListTextarea');
           const errBox = document.getElementById('pasteListErrorBox');
           if (errBox) {
             errBox.style.display = 'none';
             errBox.textContent = '';
           }
-          const ta = document.getElementById('pasteListTextarea');
           if (navigator.clipboard && navigator.clipboard.readText) {
             try {
               const clipText = await navigator.clipboard.readText();
               if (clipText && clipText.trim()) {
-                ta.value = clipText;
-                showToast('Text inklistrad – tryck på Läs in lista!');
+                textarea.value = clipText;
+                textarea.focus();
+                showToast('Text inklistrad från urklipp');
                 return;
               }
-              showPasteListError('Urklippet verkar tomt. Kopiera listan i WhatsApp eller SMS först.');
+              showPasteListError('Urklipp verkar vara tomt. Kopiera listan i WhatsApp eller SMS först.');
               return;
             } catch (err) {
-              /* Webbläsaren kan kräva manuell inklistring */
+              /* Webbläsaren tillät inte automatisk läsning – be användaren klistra in manuellt */
             }
           }
-          ta.focus();
-          showToast('Håll fingret i textrutan och välj Klistra in');
+          if (textarea) textarea.focus();
+          showPasteListError('Håll fingret i textrutan nedan och välj ”Klistra in” manuellt.');
         });
 
         document.getElementById('parsePastedListBtn').addEventListener('click', function () {
+          const errBox = document.getElementById('pasteListErrorBox');
+          if (errBox) {
+            errBox.style.display = 'none';
+            errBox.textContent = '';
+          }
           try {
-            const rawText = document.getElementById('pasteListTextarea').value.trim();
-            if (!rawText) {
-              showPasteListError('Klistra in en inköpslista i rutan först.');
+            const raw = document.getElementById('pasteListTextarea').value.trim();
+            if (!raw) {
+              showPasteListError('Klistra in inköpslistan i rutan först.');
               return;
             }
-
-            const parsed = parsePastedShoppingListText(rawText);
-            if (!parsed) {
-              showPasteListError('Kunde inte hitta några varor i texten. Kontrollera att du kopierat hela listan.');
+            const parsed = parsePastedShoppingListText(raw);
+            if (!parsed || !parsed.items || parsed.items.length === 0) {
+              showPasteListError('Hittade inga varor i texten. Kontrollera att du kopierat själva inköpslistan.');
               return;
             }
-
             closeModal('shareModal');
             pendingImportData = parsed;
             renderImportPreviewModal();
@@ -4673,116 +4750,111 @@
             playPopSound();
           } catch (err) {
             console.error('Kunde inte läsa in inklistrad lista:', err);
-            showPasteListError('Något gick fel när listan skulle tolkas. Prova igen.');
+            showPasteListError('Något gick fel när listan skulle läsas in. Kontrollera texten och försök igen.');
           }
         });
 
-        document.getElementById('importPreviewList').addEventListener('change', function (e) {
-          const cb = e.target.closest('[data-import-idx]');
-          if (!cb || !pendingImportData) return;
-          const idx = parseInt(cb.getAttribute('data-import-idx'), 10);
-          if (pendingImportData.items[idx]) {
-            pendingImportData.items[idx].selected = cb.checked;
-            renderImportPreviewModal();
-          }
-        });
-
+        /* Modal: Ta emot delad matlista */
         document.getElementById('closeImportModalBtn').addEventListener('click', function () {
           pendingImportData = null;
           clearImportHashFromUrl();
           closeModal('importListModal');
         });
 
+        document.getElementById('importPreviewList').addEventListener('change', function (e) {
+          if (!pendingImportData) return;
+          const idxStr = e.target.getAttribute('data-import-idx');
+          if (idxStr === null) return;
+          const idx = parseInt(idxStr, 10);
+          if (pendingImportData.items[idx]) {
+            pendingImportData.items[idx].selected = e.target.checked;
+            renderImportPreviewModal();
+          }
+        });
+
         document.getElementById('importAsNewListBtn').addEventListener('click', function () {
           if (!pendingImportData) return;
-          const chosen = pendingImportData.items.filter(function (it) { return it.selected; });
-          if (chosen.length === 0) {
+          const selected = pendingImportData.items.filter(function (it) { return it.selected; });
+          if (selected.length === 0) {
             showToast('Välj minst en vara att importera');
             return;
           }
-
           const newId = generateId();
-          lists.push({ id: newId, name: pendingImportData.name });
-          itemsByList[newId] = [];
-          activeListId = newId;
-
-          chosen.forEach(function (item) {
-            addOrReactivateItem(item.name, item.quantity, item.amount, item.category);
+          const newName = pendingImportData.name || 'Delad matlista';
+          lists.push({ id: newId, name: newName });
+          itemsByList[newId] = selected.map(function (it) {
+            return normalizeItem({
+              name: it.name,
+              quantity: it.quantity,
+              amount: it.amount,
+              category: it.category,
+              checked: false
+            });
           });
-
-          pendingImportData = null;
+          activeListId = newId;
           checkedExpanded = false;
+          pendingImportData = null;
           clearImportHashFromUrl();
           saveState();
           renderListTabs();
           renderShoppingList();
           closeModal('importListModal');
-          showToast('Ny lista skapad med ' + chosen.length + ' varor');
+          showToast('Skapade listan ”' + newName + '” med ' + selected.length + ' ' + (selected.length === 1 ? 'vara' : 'varor'));
         });
 
         document.getElementById('importIntoActiveBtn').addEventListener('click', function () {
           if (!pendingImportData) return;
-          const chosen = pendingImportData.items.filter(function (it) { return it.selected; });
-          if (chosen.length === 0) {
+          const selected = pendingImportData.items.filter(function (it) { return it.selected; });
+          if (selected.length === 0) {
             showToast('Välj minst en vara att importera');
             return;
           }
-
-          chosen.forEach(function (item) {
-            addOrReactivateItem(item.name, item.quantity, item.amount, item.category);
+          selected.forEach(function (it) {
+            addOrReactivateItem(it.name, it.quantity, it.amount, it.category);
           });
-
           pendingImportData = null;
-          checkedExpanded = false;
           clearImportHashFromUrl();
           saveState();
           renderShoppingList();
           closeModal('importListModal');
-          showToast(chosen.length + ' varor lades in i din lista');
+          showToast('La till ' + selected.length + ' ' + (selected.length === 1 ? 'vara' : 'varor') + ' i listan');
         });
 
-        window.addEventListener('hashchange', checkUrlForSharedList);
-        checkUrlForSharedList();
-
+        /* Modal: Butik & gångordning */
         document.getElementById('storeCardList').addEventListener('click', function (e) {
           const deleteBtn = e.target.closest('[data-delete-store]');
           if (deleteBtn) {
-            const targetId = deleteBtn.getAttribute('data-delete-store');
-            if (stores.length <= 1 || targetId === STANDARD_STORE_ID) return;
-            const removed = stores.find(function (s) { return s.id === targetId; });
-            stores = stores.filter(function (s) { return s.id !== targetId; });
-            if (activeStoreId === targetId) {
+            const storeId = deleteBtn.getAttribute('data-delete-store');
+            if (stores.length <= 1 || storeId === STANDARD_STORE_ID) return;
+            const target = stores.find(function (s) { return s.id === storeId; });
+            stores = stores.filter(function (s) { return s.id !== storeId; });
+            if (activeStoreId === storeId) {
               activeStoreId = stores[0].id;
-            }
-            if (editingStoreOrderId === targetId) {
-              editingStoreOrderId = activeStoreId;
             }
             saveState();
             renderStoreListStep();
             renderShoppingList();
-            showToast('Butiken "' + (removed ? removed.name : '') + '" togs bort');
+            if (target) showToast('Butiken ”' + target.name + '” togs bort');
             return;
           }
+
           const orderBtn = e.target.closest('[data-edit-store-order]');
           if (orderBtn) {
             showStoreOrderStep(orderBtn.getAttribute('data-edit-store-order'));
             return;
           }
+
           const selectBtn = e.target.closest('[data-select-store]');
           if (selectBtn) {
-            const chosenId = selectBtn.getAttribute('data-select-store');
-            const chosenStore = stores.find(function (s) { return s.id === chosenId; });
-            if (!chosenStore) return;
-            activeStoreId = chosenStore.id;
+            const storeId = selectBtn.getAttribute('data-select-store');
+            const target = stores.find(function (s) { return s.id === storeId; });
+            if (!target) return;
+            activeStoreId = target.id;
             saveState();
             renderShoppingList();
             closeModal('storeModal');
-            showToast('Bytte butik till ' + chosenStore.name);
+            showToast('Valde butik: ' + target.name);
           }
-        });
-
-        document.getElementById('storeOrderBackBtn').addEventListener('click', function () {
-          showStoreListStep();
         });
 
         document.getElementById('addStoreBtn').addEventListener('click', function () {
@@ -4801,7 +4873,7 @@
           saveState();
           renderStoreListStep();
           renderShoppingList();
-          showToast('Butiken "' + name + '" lades till och valdes');
+          showToast('La till butiken ”' + name + '”');
         });
 
         document.getElementById('newStoreNameInput').addEventListener('keydown', function (e) {
@@ -4811,47 +4883,48 @@
           }
         });
 
-        document.getElementById('deleteStoreBtn').addEventListener('click', function () {
-          if (stores.length <= 1 || editingStoreOrderId === STANDARD_STORE_ID) return;
-          const removed = stores.find(function (s) { return s.id === editingStoreOrderId; });
-          stores = stores.filter(function (s) { return s.id !== editingStoreOrderId; });
-          if (activeStoreId === editingStoreOrderId) {
-            activeStoreId = stores[0].id;
-          }
-          editingStoreOrderId = activeStoreId;
+        document.getElementById('storeOrderBackBtn').addEventListener('click', function () {
+          showStoreListStep();
+        });
+
+        document.getElementById('saveStoreOrderBtn').addEventListener('click', function () {
           saveState();
           renderShoppingList();
+          showToast('Butikslayout sparad');
           showStoreListStep();
-          showToast('Butiken "' + (removed ? removed.name : '') + '" togs bort');
         });
 
         document.getElementById('storeOrderList').addEventListener('click', function (e) {
           const btn = e.target.closest('[data-move-cat]');
-          if (!btn || btn.disabled) return;
+          if (!btn) return;
           const idx = parseInt(btn.getAttribute('data-move-cat'), 10);
           const dir = parseInt(btn.getAttribute('data-dir'), 10);
           const store = stores.find(function (s) { return s.id === editingStoreOrderId; });
-          if (!store || Number.isNaN(idx) || Number.isNaN(dir)) return;
-          const targetIdx = idx + dir;
-          if (targetIdx < 0 || targetIdx >= store.order.length) return;
-          const moved = store.order[idx];
-          store.order[idx] = store.order[targetIdx];
-          store.order[targetIdx] = moved;
+          if (!store) return;
+          const nextIdx = idx + dir;
+          if (nextIdx < 0 || nextIdx >= store.order.length) return;
+          const tmp = store.order[idx];
+          store.order[idx] = store.order[nextIdx];
+          store.order[nextIdx] = tmp;
           saveState();
           renderStoreOrderStep();
-          if (store.id === activeStoreId) {
-            renderShoppingList();
-          }
+          renderShoppingList();
         });
 
-        document.getElementById('saveStoreOrderBtn').addEventListener('click', function () {
-          const store = stores.find(function (s) { return s.id === editingStoreOrderId; }) || getActiveStore();
+        document.getElementById('deleteStoreBtn').addEventListener('click', function () {
+          if (stores.length <= 1 || editingStoreOrderId === STANDARD_STORE_ID) return;
+          const target = stores.find(function (s) { return s.id === editingStoreOrderId; });
+          stores = stores.filter(function (s) { return s.id !== editingStoreOrderId; });
+          if (activeStoreId === editingStoreOrderId) {
+            activeStoreId = stores[0].id;
+          }
           saveState();
           renderShoppingList();
-          closeModal('storeModal');
-          showToast('Butikslayouten för ' + (store ? store.name : 'butiken') + ' sparades');
+          showStoreListStep();
+          if (target) showToast('Butiken ”' + target.name + '” togs bort');
         });
 
+        /* Modal: Skanna lista eller recept */
         document.getElementById('openScanBtn').addEventListener('click', function () {
           resetScanModalState();
           openModal('scanModal');
@@ -4871,25 +4944,26 @@
           const pill = e.target.closest('[data-portions]');
           if (!pill) return;
           selectedPortions = parseInt(pill.getAttribute('data-portions'), 10) || 4;
-          document.querySelectorAll('#portionPills .portion-pill').forEach(function (el) {
-            el.classList.toggle('active', el === pill);
+          document.querySelectorAll('#portionPills .portion-pill').forEach(function (btn) {
+            btn.classList.toggle('active', btn === pill);
           });
-          updateScanModeUI();
         });
 
         document.getElementById('triggerCameraBtn').addEventListener('click', function () {
           const inp = document.getElementById('scanCameraInput');
+          if (!inp) return;
           inp.value = '';
           inp.click();
         });
 
         document.getElementById('triggerGalleryBtn').addEventListener('click', function () {
           const inp = document.getElementById('scanGalleryInput');
+          if (!inp) return;
           inp.value = '';
           inp.click();
         });
 
-        function handleFileChosen(e) {
+        function handleScanImageInputChange(e) {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           compressImageToBase64(file)
@@ -4897,30 +4971,29 @@
               return callGeminiScan({ base64Image: base64 });
             })
             .catch(function (err) {
-              showScanError(err && err.message ? err.message : 'Kunde inte behandla bilden.');
+              showScanError(err && err.message ? err.message : 'Kunde inte läsa bilden.');
             });
         }
 
-        document.getElementById('scanCameraInput').addEventListener('change', handleFileChosen);
-        document.getElementById('scanGalleryInput').addEventListener('change', handleFileChosen);
+        document.getElementById('scanCameraInput').addEventListener('change', handleScanImageInputChange);
+        document.getElementById('scanGalleryInput').addEventListener('change', handleScanImageInputChange);
 
         document.getElementById('analyzeRecipeTextBtn').addEventListener('click', function () {
           const text = document.getElementById('recipePasteTextarea').value.trim();
           if (!text) {
-            showScanError('Klistra in lite recepttext först.');
+            showScanError('Klistra in recepttext först.');
             return;
           }
           callGeminiScan({ recipeText: text });
         });
 
         document.getElementById('scanPreviewList').addEventListener('change', function (e) {
-          const cb = e.target.closest('[data-preview-idx]');
-          if (!cb) return;
-          const idx = parseInt(cb.getAttribute('data-preview-idx'), 10);
+          const idxStr = e.target.getAttribute('data-preview-idx');
+          if (idxStr === null) return;
+          const idx = parseInt(idxStr, 10);
           if (previewItems[idx]) {
-            previewItems[idx].selected = cb.checked;
-            const selectedCount = previewItems.filter(function (it) { return it.selected; }).length;
-            document.getElementById('previewCountLabel').textContent = selectedCount + ' av ' + previewItems.length;
+            previewItems[idx].selected = e.target.checked;
+            renderPreviewList();
           }
         });
 
@@ -4929,30 +5002,33 @@
         });
 
         document.getElementById('confirmScannedBtn').addEventListener('click', function () {
-          const chosen = previewItems.filter(function (it) { return it.selected; });
-          if (chosen.length === 0) {
+          const selected = previewItems.filter(function (it) { return it.selected; });
+          if (selected.length === 0) {
             showToast('Välj minst en vara att lägga till');
             return;
           }
-
-          chosen.forEach(function (item) {
-            addOrReactivateItem(item.name, item.quantity, item.amount, item.category);
+          selected.forEach(function (it) {
+            addOrReactivateItem(it.name, it.quantity, it.amount, it.category);
           });
-
-          checkedExpanded = false;
           saveState();
           renderShoppingList();
           closeModal('scanModal');
-          resetScanModalState();
-          showToast(chosen.length + ' varor lades till i matlistan');
+          showToast('La till ' + selected.length + ' ' + (selected.length === 1 ? 'vara' : 'varor') + ' i listan');
         });
 
+        /* Sidfot & Inställningar */
         document.getElementById('toggleSoundBtn').addEventListener('click', function () {
           soundEnabled = !soundEnabled;
-          localStorage.setItem(STORAGE_KEYS.SOUND, String(soundEnabled));
+          try {
+            localStorage.setItem(STORAGE_KEYS.SOUND, String(soundEnabled));
+          } catch (err) {}
           renderShoppingList();
-          if (soundEnabled) playPopSound();
-          showToast(soundEnabled ? 'Avbockningsljud på' : 'Avbockningsljud av');
+          if (soundEnabled) {
+            playPopSound();
+            showToast('Avbockningsljud: På');
+          } else {
+            showToast('Avbockningsljud: Av');
+          }
         });
 
         document.getElementById('openSettingsBtn').addEventListener('click', function () {
@@ -4962,46 +5038,71 @@
 
         document.getElementById('saveApiKeyBtn').addEventListener('click', function () {
           geminiApiKey = document.getElementById('apiKeyInput').value.trim();
-          localStorage.setItem(STORAGE_KEYS.API_KEY, geminiApiKey);
+          try {
+            if (geminiApiKey) {
+              localStorage.setItem(STORAGE_KEYS.API_KEY, geminiApiKey);
+            } else {
+              localStorage.removeItem(STORAGE_KEYS.API_KEY);
+            }
+          } catch (err) {}
           renderShoppingList();
           closeModal('keyModal');
-          showToast(geminiApiKey ? 'Din API-nyckel sparades lokalt' : 'API-nyckel rensad');
+          showToast(geminiApiKey ? 'API-nyckel sparad lokalt' : 'API-nyckel rensad');
         });
 
         document.getElementById('removeApiKeyBtn').addEventListener('click', function () {
           geminiApiKey = '';
           document.getElementById('apiKeyInput').value = '';
-          localStorage.removeItem(STORAGE_KEYS.API_KEY);
+          try {
+            localStorage.removeItem(STORAGE_KEYS.API_KEY);
+          } catch (err) {}
           renderShoppingList();
-          closeModal('keyModal');
-          showToast('API-nyckeln togs bort');
+          showToast('API-nyckel borttagen');
         });
 
         document.getElementById('forceReloadAppBtn').addEventListener('click', function () {
-          const baseUrl = window.location.href.split('?')[0];
-          window.location.href = baseUrl + '?v=' + Date.now();
+          const base = window.location.href.split('?')[0].split('#')[0];
+          window.location.href = base + '?v=' + Date.now();
         });
 
+        /* Generell stängning av modaler (kryssknappar, bakgrundsklick och Escape) */
         document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
           btn.addEventListener('click', function () {
-            closeModal(btn.getAttribute('data-close-modal'));
+            const modalId = btn.getAttribute('data-close-modal');
+            if (modalId === 'shareModal') stopQrCameraScan();
+            closeModal(modalId);
           });
         });
 
         document.querySelectorAll('.modal-backdrop').forEach(function (backdrop) {
           backdrop.addEventListener('click', function (e) {
-            if (e.target === backdrop) {
-              if (backdrop.id === 'importListModal') {
-                pendingImportData = null;
-                clearImportHashFromUrl();
-              }
-              if (backdrop.id === 'shareModal') {
-                stopQrCameraScan();
-              }
-              backdrop.classList.remove('open');
+            if (e.target !== backdrop) return;
+            if (backdrop.id === 'shareModal') stopQrCameraScan();
+            if (backdrop.id === 'importListModal') {
+              pendingImportData = null;
+              clearImportHashFromUrl();
             }
+            backdrop.classList.remove('open');
           });
         });
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key !== 'Escape') return;
+          document.querySelectorAll('.modal-backdrop.open').forEach(function (backdrop) {
+            if (backdrop.id === 'shareModal') stopQrCameraScan();
+            if (backdrop.id === 'importListModal') {
+              pendingImportData = null;
+              clearImportHashFromUrl();
+            }
+            backdrop.classList.remove('open');
+          });
+        });
+
+        window.addEventListener('hashchange', function () {
+          checkUrlForSharedList();
+        });
+
+        checkUrlForSharedList();
       }
 
       /* Starta appen */
