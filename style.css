@@ -1835,8 +1835,16 @@ html[data-theme="dark"] .scan-action-card-btn.is-primary {
   color: #E8EAED;
 }
 
+html[data-theme="dark"] .celebration-title {
+  color: #E8EAED;
+}
+
+html[data-theme="dark"] .celebration-sub {
+  color: #C4C7C5;
+}
+
 html[data-theme="dark"] .celebration-dismiss-hint {
-  color: #5A665E;
+  color: #9AA0A6;
 }
 
 /* Varningsbanner: Håll skärmen vaken (sänkt säkerhet) */
