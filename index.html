@@ -1953,7 +1953,7 @@
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.22</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.24</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -2381,6 +2381,7 @@
 
       const DEFAULT_CATEGORIES = [
         'Frukt & grönt',
+        'Blommor',
         'Bröd & bageri',
         'Chark, kött & fisk',
         'Mejeri & ost',
@@ -2398,6 +2399,16 @@
           '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
             '<path d="M12 6c1.5-2.5 4.5-3 6-2-0.5 2.5-2.5 4-5 4"/>' +
             '<path d="M12 8c-3.5 0-6.5 2.5-6.5 6.5 0 4 2.8 7 5.5 7 1 0 1.5-.4 2-.4s1 .4 2 .4c2.7 0 5.5-3 5.5-7 0-4-3-6.5-6.5-6.5z"/>' +
+          '</svg>',
+        'Blommor':
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<circle cx="12" cy="10" r="2.2"/>' +
+            '<path d="M12 7.8C12 5 9.8 3.5 8.5 5c-1.3 1.5.5 4 3.5 5"/>' +
+            '<path d="M12 7.8C12 5 14.2 3.5 15.5 5c1.3 1.5-.5 4-3.5 5"/>' +
+            '<path d="M9.8 10C7 10 5.5 12.2 7 13.5c1.5 1.3 4-.5 5-3.5"/>' +
+            '<path d="M14.2 10c2.8 0 4.3 2.2 2.8 3.5-1.5 1.3-4-.5-5-3.5"/>' +
+            '<path d="M12 12.2V21"/>' +
+            '<path d="M12 17c-2 0-3.5-1-4-2.5"/>' +
           '</svg>',
         'Bröd & bageri':
           '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -2464,6 +2475,7 @@
       /* Unika färger på avdelningsbrickorna */
       const CATEGORY_BADGE_COLORS = {
         'Frukt & grönt': { bg: '#E6F5EC', border: '#B5DFC5', color: '#1A7A43' },
+        'Blommor': { bg: '#F3E8FF', border: '#D8B4FE', color: '#7E22CE' },
         'Bröd & bageri': { bg: '#FEF3E2', border: '#F7D7A8', color: '#B86B11' },
         'Chark, kött & fisk': { bg: '#FDECEC', border: '#F7C4C4', color: '#C23838' },
         'Mejeri & ost': { bg: '#E8F3FE', border: '#B8D8FA', color: '#1E6BB8' },
@@ -2496,6 +2508,7 @@
           name: 'ICA Maxi Ingelsta',
           defaultOrder: [
             'Frukt & grönt',
+            'Blommor',
             'Kryddor, såser & oljor',
             'Torrvaror & skafferi',
             'Hygien, städ & övrigt',
@@ -2508,6 +2521,7 @@
           ],
           order: [
             'Frukt & grönt',
+            'Blommor',
             'Kryddor, såser & oljor',
             'Torrvaror & skafferi',
             'Hygien, städ & övrigt',
@@ -2530,6 +2544,7 @@
           name: 'Willys Ingelsta',
           defaultOrder: [
             'Frukt & grönt',
+            'Blommor',
             'Bröd & bageri',
             'Torrvaror & skafferi',
             'Kryddor, såser & oljor',
@@ -2542,6 +2557,7 @@
           ],
           order: [
             'Frukt & grönt',
+            'Blommor',
             'Bröd & bageri',
             'Torrvaror & skafferi',
             'Kryddor, såser & oljor',
@@ -2610,18 +2626,54 @@
           'aubergine', 'champinjoner', 'svamp', 'ingefära', 'chili', 'basilika', 'koriander',
           'persilja', 'dill', 'gräslök', 'melon', 'vattenmelon', 'kiwi', 'mango', 'ananas'
         ],
+        'Blommor': [
+          'blomma', 'blommor', 'bukett', 'blombukett', 'snittblommor', 'tulpan', 'tulpaner',
+          'ros', 'rosor', 'lilja', 'liljor', 'orkidé', 'orkide', 'krukväxt', 'krukväxter',
+          'växt', 'växter', 'pelargon', 'hyacint', 'amaryllis', 'julstjärna', 'påsklilja',
+          'påskliljor', 'solros', 'solrosor', 'nejlika', 'nejlikor', 'pion', 'pioner',
+          'hortensia', 'krysantemum', 'blomjord', 'planteringsjord', 'växtnäring', 'blomsternäring'
+        ],
         'Bröd & bageri': [
           'bröd', 'limpa', 'formfranska', 'rostbröd', 'fralla', 'frallor', 'baguette', 'ciabatta',
           'korvbröd', 'hamburgerbröd', 'tortilla', 'tortillabröd', 'pitabröd', 'tunnbröd',
           'knäckebröd', 'skorpor', 'kanelbulle', 'bullar', 'kaka', 'fikabröd', 'croissant'
         ],
         'Chark, kött & fisk': [
+          'kött', 'nötkött', 'fläskkött', 'fläsk', 'fläskkarré', 'karré', 'lamm', 'lammkött',
+          'kalv', 'vilt', 'älg', 'biff', 'stek', 'rostbiff', 'fläskytterfilé', 'julskinka',
+          'revbensspjäll', 'schnitzel', 'kassler', 'chorizo', 'salsiccia',
           'köttfärs', 'blandfärs', 'nötfärs', 'fläskfärs', 'kyckling', 'kycklingfilé',
           'kycklinglår', 'fläskfilé', 'fläskkotlett', 'entrecote', 'ryggbiff', 'oxfilé',
           'högrev', 'grytbitar', 'bacon', 'korv', 'falukorv', 'grillkorv', 'prinskorv',
           'skinka', 'pålägg', 'kalkonpålägg', 'leverpastej', 'salami', 'medvurst', 'kalkon',
-          'köttbullar', 'kebabkött', 'kebab', 'lax', 'laxfilé', 'laxsås', 'laxsås på påse',
-          'torsk', 'torskfilé', 'räkor', 'stenbitsrom', 'kaviar', 'sill', 'makrill', 'tonfisk', 'fisk'
+          'köttbullar', 'kebabkött', 'kebab', 'lax', 'laxfilé', 'gravad lax', 'rökt lax',
+          'kallrökt lax', 'varmrökt lax', 'laxsås', 'laxsås på påse', 'torsk', 'torskfilé',
+          'räkor', 'kräftstjärtar', 'kräftor', 'musslor', 'skaldjur', 'stenbitsrom', 'kaviar',
+          'sill', 'makrill', 'tonfisk', 'fisk',
+          'skagenröra', 'skagen', 'romsås', 'hovmästarsås', 'remouladsås', 'dillsås',
+          'gubbröra', 'räkröra', 'kräftröra', 'tonfiskröra', 'skaldjursröra',
+          'räksallad', 'västkustsallad', 'rödbetssallad', 'potatissallad'
+        ],
+        'Bröd & bageri': [
+          'bröd', 'limpa', 'formfranska', 'rostbröd', 'fralla', 'frallor', 'baguette', 'ciabatta',
+          'korvbröd', 'hamburgerbröd', 'tortilla', 'tortillabröd', 'pitabröd', 'tunnbröd',
+          'knäckebröd', 'skorpor', 'kanelbulle', 'bullar', 'kaka', 'fikabröd', 'croissant'
+        ],
+        'Chark, kött & fisk': [
+          'kött', 'nötkött', 'fläskkött', 'fläsk', 'fläskkarré', 'karré', 'stek', 'biff',
+          'lamm', 'lammkött', 'kalv', 'vilt', 'älg', 'julskinka', 'revbensspjäll',
+          'köttfärs', 'blandfärs', 'nötfärs', 'fläskfärs', 'kyckling', 'kycklingfilé',
+          'kycklinglår', 'kycklingbröst', 'kycklingben', 'fläskfilé', 'fläskkotlett',
+          'entrecote', 'ryggbiff', 'oxfilé', 'högrev', 'grytbitar', 'bacon', 'korv',
+          'falukorv', 'grillkorv', 'prinskorv', 'skinka', 'pålägg', 'kalkonpålägg',
+          'leverpastej', 'salami', 'medvurst', 'kalkon', 'köttbullar', 'kebabkött', 'kebab',
+          'lax', 'laxfilé', 'gravad lax', 'rökt lax', 'kallrökt lax', 'varmrökt lax',
+          'laxsås', 'laxsås på påse', 'torsk', 'torskfilé', 'räkor', 'kräftor', 'kräftstjärtar',
+          'musslor', 'crabsticks', 'surimi', 'stenbitsrom', 'kaviar', 'sill', 'makrill',
+          'tonfisk', 'fisk', 'skagenröra', 'skagen', 'romsås', 'hovmästarsås', 'remouladsås',
+          'dillsås', 'gubbröra', 'räkröra', 'kräftröra', 'tonfiskröra', 'skaldjursröra',
+          'sillröra', 'räksallad', 'sillsallad', 'västkustsallad', 'rödbetssallad',
+          'potatissallad', 'mimosasallad'
         ],
         'Mejeri & ost': [
           'mjölk', 'mellanmjölk', 'standardmjölk', 'lättmjölk', 'havredryck', 'havremjölk',
@@ -3812,6 +3864,12 @@
                       '<div class="item-name">' + escapeHtml(item.name) + '</div>' +
                       amountBadgeHtml +
                     '</div>' +
+                    '<button type="button" class="edit-pencil-btn" data-action="edit" aria-label="Redigera ' + escapeHtml(item.name) + '">' +
+                      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                        '<path d="M12 20h9"/>' +
+                        '<path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>' +
+                      '</svg>' +
+                    '</button>' +
                     '<button type="button" class="drag-handle-btn" data-action="drag-handle" title="Dra för att byta avdelning" aria-label="Dra ' + escapeHtml(item.name) + ' till en annan avdelning">' +
                       '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
                         '<circle cx="9" cy="6" r="1.7"/>' +
@@ -3820,12 +3878,6 @@
                         '<circle cx="15" cy="12" r="1.7"/>' +
                         '<circle cx="9" cy="18" r="1.7"/>' +
                         '<circle cx="15" cy="18" r="1.7"/>' +
-                      '</svg>' +
-                    '</button>' +
-                    '<button type="button" class="edit-pencil-btn" data-action="edit" aria-label="Redigera ' + escapeHtml(item.name) + '">' +
-                      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-                        '<path d="M12 20h9"/>' +
-                        '<path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>' +
                       '</svg>' +
                     '</button>' +
                   '</li>';
