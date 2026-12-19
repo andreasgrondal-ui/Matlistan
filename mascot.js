@@ -12,6 +12,10 @@
   }
 
   /* Årstidsinspirerade bakgrundslandskap som ligger bakom Kassen */
+  function isNightThemeActive() {
+    return document.documentElement.getAttribute('data-theme') === 'dark';
+  }
+
   function buildSeasonSceneSvg(season) {
     if (season === 'spring') {
       return (
@@ -409,6 +413,7 @@
 
   function triggerCelebration() {
     const seasonId = detectCurrentSeasonId();
+    const isDarkTheme = isNightThemeActive();
     const theme = SEASON_THEMES[seasonId] || SEASON_THEMES.winter;
 
     closeCelebration();
@@ -422,10 +427,12 @@
     const progress = document.getElementById('celebrationProgress');
 
     if (overlay && card && stage && title && sub && progress) {
-      overlay.style.background = theme.overlayBg;
-      card.style.background = theme.cardBg;
-      card.style.borderColor = theme.cardBorder;
-      stage.style.background = theme.stageBg;
+      overlay.style.background = isDarkTheme ? 'rgba(0, 0, 0, 0.56)' : theme.overlayBg;
+      card.style.background = isDarkTheme
+        ? 'linear-gradient(180deg, #2B2D30 0%, #242629 100%)'
+        : theme.cardBg;
+      card.style.borderColor = isDarkTheme ? '#4A4E54' : theme.cardBorder;
+      stage.style.background = isDarkTheme ? '#1B1D20' : theme.stageBg;
       stage.innerHTML =
         buildSeasonSceneSvg(seasonId) +
         '<div class="celebration-sunburst" aria-hidden="true"></div>' +
@@ -461,7 +468,7 @@
     canvas.style.display = 'block';
 
     const particles = [];
-    const count = 64;
+    const count = isDarkTheme ? 42 : 64;
     const isSnowOrLeaf = theme.particleType === 'snow' || theme.particleType === 'leaf';
 
     for (let i = 0; i < count; i++) {
@@ -506,7 +513,7 @@
 
         if (p.alpha > 0.02 && p.y < height + 30) {
           ctx.save();
-          ctx.globalAlpha = p.alpha;
+          ctx.globalAlpha = isDarkTheme ? p.alpha * 0.62 : p.alpha;
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot);
           ctx.fillStyle = p.color;

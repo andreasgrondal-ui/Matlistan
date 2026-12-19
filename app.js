@@ -97,6 +97,35 @@
   }
 
   /* Tolka antal, vikt/volym och varunamn ur fritext */
+  /* Dela inmatning på kommatecken/semikolon/radbrytningar utan att bryta decimaltal (1,5 dl) eller parenteser */
+  function splitMultiItemInput(rawInput) {
+    const src = String(rawInput || '').trim();
+    if (!src) return [];
+
+    const protectedTokens = [];
+    function stash(match) {
+      const idx = protectedTokens.length;
+      protectedTokens.push(match);
+      return '@@P' + idx + '@@';
+    }
+
+    /* 1. Skydda parentesgrupper (t.ex. "chips (salt, dill)") */
+    let working = src.replace(/\([^()]*\)/g, stash);
+    /* 2. Skydda svenska decimaltal (t.ex. "1,5 dl", "3,5 liter", "0,5") */
+    working = working.replace(/\b\d+,\d+\b/g, stash);
+
+    return working
+      .split(/[,;\n]+/)
+      .map(function (part) {
+        let restored = part;
+        for (let i = 0; i < protectedTokens.length; i++) {
+          restored = restored.split('@@P' + i + '@@').join(protectedTokens[i]);
+        }
+        return restored.replace(/\s+/g, ' ').trim();
+      })
+      .filter(Boolean);
+  }
+
   function parseSmartItemInput(rawInput) {
     let rest = String(rawInput || '').trim();
     let quantity = 1;
@@ -1476,15 +1505,21 @@
         return;
       }
       subRow.style.display = 'flex';
-      const parsedPreview = parseSmartItemInput(val);
+      const segments = splitMultiItemInput(val);
       if (catSelect.value === 'auto') {
-        const fixed = applySpellingFix(parsedPreview.name);
-        const parts = [];
-        if (parsedPreview.quantity > 1) parts.push(parsedPreview.quantity + ' st');
-        if (parsedPreview.amount) parts.push(parsedPreview.amount);
-        parts.push(classifyCategory(fixed));
-        hint.textContent = '→ ' + parts.join(' • ');
-        hint.style.display = 'inline-block';
+        if (segments.length > 1) {
+          hint.textContent = '→ ' + segments.length + ' varor';
+          hint.style.display = 'inline-block';
+        } else {
+          const parsedPreview = parseSmartItemInput(segments[0] || val);
+          const fixed = applySpellingFix(parsedPreview.name);
+          const parts = [];
+          if (parsedPreview.quantity > 1) parts.push(parsedPreview.quantity + ' st');
+          if (parsedPreview.amount) parts.push(parsedPreview.amount);
+          parts.push(classifyCategory(fixed));
+          hint.textContent = '→ ' + parts.join(' • ');
+          hint.style.display = 'inline-block';
+        }
       } else {
         hint.style.display = 'none';
       }
@@ -1492,8 +1527,13 @@
 
     catSelect.addEventListener('change', function () {
       if (this.value === 'auto' && nameInput.value.trim()) {
-        const parsedPreview = parseSmartItemInput(nameInput.value.trim());
-        hint.textContent = '→ ' + classifyCategory(applySpellingFix(parsedPreview.name));
+        const segments = splitMultiItemInput(nameInput.value.trim());
+        if (segments.length > 1) {
+          hint.textContent = '→ ' + segments.length + ' varor';
+        } else {
+          const parsedPreview = parseSmartItemInput(segments[0] || nameInput.value.trim());
+          hint.textContent = '→ ' + classifyCategory(applySpellingFix(parsedPreview.name));
+        }
         hint.style.display = 'inline-block';
       } else {
         hint.style.display = 'none';
@@ -1505,10 +1545,21 @@
       const rawInput = nameInput.value.trim();
       if (!rawInput) return;
 
-      const parsed = parseSmartItemInput(rawInput);
-      addOrReactivateItem(parsed.name, parsed.quantity, parsed.amount, catSelect.value);
+      const segments = splitMultiItemInput(rawInput);
+      let addedCount = 0;
+      segments.forEach(function (seg) {
+        const parsed = parseSmartItemInput(seg);
+        if (!parsed.name) return;
+        addOrReactivateItem(parsed.name, parsed.quantity, parsed.amount, catSelect.value);
+        addedCount += 1;
+      });
+      if (addedCount === 0) return;
+
       saveState();
       renderShoppingList();
+      if (addedCount > 1) {
+        showToast('La till ' + addedCount + ' varor');
+      }
 
       nameInput.value = '';
       catSelect.value = 'auto';
