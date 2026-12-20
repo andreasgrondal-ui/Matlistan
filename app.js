@@ -1622,7 +1622,9 @@
 
       const store = getActiveStore();
       const order = store ? store.order : DEFAULT_CATEGORIES;
-      const emptyCats = order.filter(function (cat) { return !renderedCats.has(cat); });
+      const emptyCats = order
+        .filter(function (cat) { return !renderedCats.has(cat); })
+        .sort(function (a, b) { return a.localeCompare(b, 'sv'); });
       if (emptyCats.length === 0) return null;
 
       const tray = document.createElement('div');
