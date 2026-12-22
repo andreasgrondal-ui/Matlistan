@@ -254,6 +254,9 @@
       return 'Frysvaror';
     }
 
+    if (/(?:^|[\s,\-–—/()])(?:färdigrätt|färdigrätter|färdiga\s+rätter|matlåda|matlådor|lunchlåda|lunchlådor|mikromat)(?:$|[\s,\-–—/()])/.test(lower)) {
+      return 'Chark, kött & fisk';
+    }
     if (lower.includes('jäst') || lower.includes('gnocchi')) {
       return 'Mejeri & ost';
     }

@@ -308,7 +308,9 @@
       'sill', 'makrill', 'tonfisk', 'fisk', 'skagenröra', 'skagen', 'romsås', 'hovmästarsås',
       'remouladsås', 'dillsås', 'gubbröra', 'räkröra', 'kräftröra', 'tonfiskröra', 'skaldjursröra',
       'räksallad', 'västkustsallad', 'rödbetssallad', 'potatissallad', 'kycklingbröst', 'kycklingben',
-      'crabsticks', 'surimi', 'sillröra', 'sillsallad', 'mimosasallad'
+      'crabsticks', 'surimi', 'sillröra', 'sillsallad', 'mimosasallad',
+      'färdigrätt', 'färdigrätter', 'färdiga rätter', 'matlåda', 'matlådor',
+      'lunchlåda', 'lunchlådor', 'kyld färdigrätt', 'mikromat', 'pannkakor', 'pannkaka'
     ],
     'Mejeri & ost': [
       'mjölk', 'mellanmjölk', 'standardmjölk', 'lättmjölk', 'havredryck', 'havremjölk', 'mandeldryck',
