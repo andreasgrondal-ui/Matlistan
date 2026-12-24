@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#14171A" />
+  <meta name="description" content="Mobilanpassad verktygshubb i mörkt läge för stugavstängning med interaktiv tomtkarta och To-Do-lista för stugunderhåll." />
+  <meta name="application-name" content="Stugan" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Stugan" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png" />
+  <title>Stugan – Avstängning &amp; To-Do</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=1.0" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Toppbar -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5" />
+            <path d="M5 9.5V20h14V9.5" />
+            <path d="M9.5 20v-6h5v6" />
+          </svg>
+        </span>
+        <div class="topbar-titles">
+          <h1 class="app-title" id="topbarTitle">Stugan</h1>
+          <p class="app-subtitle" id="topbarSubtitle">Avstängning • 5 hus</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button
+          type="button"
+          id="toggleCalibrationBtn"
+          class="icon-pill-btn"
+          aria-pressed="false"
+          title="Kalibrera byggnadernas positioner på kartan"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+          </svg>
+          <span>Kalibrera</span>
+        </button>
+
+        <button
+          type="button"
+          id="openSettingsBtn"
+          class="icon-pill-btn icon-only"
+          aria-label="Inställningar, backup och säsongsåterställning"
+          title="Inställningar &amp; Backup"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================================================================
+         FLIK 1: STUGAVSTÄNGNING
+         ================================================================ -->
+    <main id="panelShutdown" class="tab-panel is-active" aria-label="Stugavstängning">
+      <!-- Fasfilter -->
+      <div class="segmented-control" role="tablist" aria-label="Filtrera på avstängningsfas" id="phaseFilterBar">
+        <button type="button" class="seg-btn is-active" data-phase="all" role="tab" aria-selected="true">
+          Alla
+        </button>
+        <button type="button" class="seg-btn" data-phase="runda1" role="tab" aria-selected="false">
+          Runda 1:<br />Tömning
+        </button>
+        <button type="button" class="seg-btn" data-phase="runda2" role="tab" aria-selected="false">
+          Runda 2:<br />Slutkontroll
+        </button>
+      </div>
+
+      <!-- Vyväljare: Tomtkarta | Kvar att göra -->
+      <div class="segmented-control cols-2" role="tablist" aria-label="Välj visning" id="shutdownSubViewBar">
+        <button type="button" class="seg-btn is-active" data-subview="map" role="tab" aria-selected="true">
+          Tomtkarta
+        </button>
+        <button type="button" class="seg-btn" data-subview="remaining" role="tab" aria-selected="false">
+          <span>Kvar att göra</span>
+          <span id="remainingCountPill" class="seg-badge">0</span>
+        </button>
+      </div>
+
+      <!-- Total progress & färgförklaring -->
+      <section class="progress-card" aria-label="Övergripande status">
+        <div class="progress-top">
+          <span class="progress-label" id="overallProgressLabel">Obligatoriska punkter (Alla faser)</span>
+          <span class="progress-count" id="overallProgressCount">0 / 0</span>
+        </div>
+        <div class="progress-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="overallProgressBar">
+          <div class="progress-bar-fill" id="overallProgressFill"></div>
+        </div>
+        <div class="legend-row">
+          <div class="legend-items">
+            <span class="legend-item"><span class="status-dot red"></span>Ej påbörjad</span>
+            <span class="legend-item"><span class="status-dot yellow"></span>Påbörjad</span>
+            <span class="legend-item"><span class="status-dot green"></span>Klar</span>
+          </div>
+          <span id="housesDoneSummary">0 / 5 hus klara</span>
+        </div>
+      </section>
+
+      <!-- Kalibreringspanel (visas endast i kalibreringsläge) -->
+      <section id="calibrationPanel" class="calibration-panel" style="display: none;" aria-label="Kalibreringsläge">
+        <div class="calibration-header">
+          <div>
+            <h2 class="calibration-title">Kalibreringsläge aktivt</h2>
+            <p class="calibration-hint">Välj ett hus nedan och tryck direkt på tomtkartan för att placera det.</p>
+          </div>
+          <button type="button" id="closeCalibrationBtn" class="btn btn-sm btn-secondary">Klar</button>
+        </div>
+
+        <div id="calBuildingPills" class="cal-building-pills"></div>
+
+        <div id="calCoordReadout" class="cal-readout">Välj ett hus för att se koordinater...</div>
+
+        <div class="cal-nudge-row">
+          <div class="cal-nudge-group" aria-label="Finjustera position">
+            <button type="button" class="cal-nudge-btn" data-nudge="-4,0" aria-label="Flytta vänster">←</button>
+            <button type="button" class="cal-nudge-btn" data-nudge="0,-4" aria-label="Flytta upp">↑</button>
+            <button type="button" class="cal-nudge-btn" data-nudge="0,4" aria-label="Flytta ner">↓</button>
+            <button type="button" class="cal-nudge-btn" data-nudge="4,0" aria-label="Flytta höger">→</button>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:170px;">
+            <select id="calSwapSelect" class="select-input" style="min-height:38px;padding:6px 10px;font-size:0.82rem;" aria-label="Byt kartplats med annat hus">
+              <option value="">Byt plats med...</option>
+            </select>
+            <button type="button" id="calSwapBtn" class="btn btn-sm btn-secondary">Byt</button>
+          </div>
+        </div>
+
+        <div class="cal-controls-grid">
+          <label class="cal-slider-field">
+            <span>Bredd: <strong id="calWVal">0</strong></span>
+            <input type="range" id="calWSlider" min="40" max="280" step="2" />
+          </label>
+          <label class="cal-slider-field">
+            <span>Höjd: <strong id="calHVal">0</strong></span>
+            <input type="range" id="calHSlider" min="40" max="220" step="2" />
+          </label>
+          <label class="cal-slider-field">
+            <span>Vinkel: <strong id="calAngleVal">0°</strong></span>
+            <input type="range" id="calAngleSlider" min="-45" max="45" step="1" />
+          </label>
+        </div>
+
+        <div class="cal-actions-row">
+          <button type="button" id="copyCalConfigBtn" class="btn btn-sm btn-primary">Kopiera koordinater</button>
+          <button type="button" id="resetCalCoordsBtn" class="btn btn-sm btn-secondary">Återställ standard</button>
+        </div>
+      </section>
+
+      <!-- DELVY A: Interaktiv Tomtkarta -->
+      <section id="mapSubView" class="map-section" aria-label="Interaktiv tomtkarta">
+        <div class="map-card">
+          <div class="map-stage" id="mapStage">
+            <img
+              id="propertyMapImg"
+              src="assets/tomtkarta.png"
+              alt="Tomtkarta med fem byggnader: Storstugan, Bastu, Andreas stuga, Joakims stuga och Förråd"
+              class="map-bg-img"
+              draggable="false"
+            />
+            <svg
+              id="propertyMapSvg"
+              class="map-svg"
+              viewBox="0 0 864 1152"
+              preserveAspectRatio="xMidYMid meet"
+              role="group"
+              aria-label="Klickbara byggnader på tomtkartan"
+            ></svg>
+          </div>
+        </div>
+
+        <!-- Snabbkort för alla 5 byggnader -->
+        <div id="buildingQuickGrid" class="building-chips-grid" aria-label="Snabbval byggnader"></div>
+
+        <!-- Säsongsåterställning -->
+        <div style="display:flex;justify-content:center;padding-top:6px;">
+          <button type="button" id="openResetSeasonBtn" class="btn btn-sm btn-danger">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="1 4 1 10 7 10" />
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+            </svg>
+            <span>Nollställ inför nästa säsong</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- DELVY B: Kvar att göra -->
+      <section id="remainingSubView" class="map-section" style="display: none;" aria-label="Kvar att göra">
+        <div class="remaining-toolbar">
+          <div class="chip-toggle-group" role="group" aria-label="Gruppering">
+            <button type="button" class="filter-chip is-active" data-rem-group="building">Per hus</button>
+            <button type="button" class="filter-chip" data-rem-group="phase">Per fas</button>
+          </div>
+          <button type="button" id="toggleRemainingOptionalBtn" class="filter-chip" aria-pressed="false">
+            Visa valfria
+          </button>
+        </div>
+
+        <div id="remainingListContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </section>
+    </main>
+
+    <!-- ================================================================
+         FLIK 2: TO-DO (Löpande stugunderhåll & projekt)
+         ================================================================ -->
+    <section id="panelTodo" class="tab-panel" aria-label="To-Do-lista för stugan">
+      <form id="addTodoForm" class="todo-form-card" autocomplete="off">
+        <div class="todo-input-row">
+          <input
+            type="text"
+            id="todoTitleInput"
+            class="text-input"
+            placeholder="Ny uppgift..."
+            aria-label="Uppgiftens titel"
+            required
+          />
+          <button type="submit" class="btn btn-primary">Lägg till</button>
+        </div>
+
+        <div class="todo-form-options">
+          <select id="todoTagSelect" class="select-input" aria-label="Koppla till byggnad eller tomt"></select>
+          <select id="todoPrioritySelect" class="select-input" aria-label="Prioritet">
+            <option value="high">Prio: Hög</option>
+            <option value="medium" selected>Prio: Normal</option>
+            <option value="low">Prio: Låg</option>
+          </select>
+        </div>
+
+        <input
+          type="text"
+          id="todoNotesInput"
+          class="text-input"
+          placeholder="Anteckning (valfritt)..."
+          aria-label="Anteckning"
+          style="min-height: 40px; font-size: 0.88rem;"
+        />
+      </form>
+
+      <!-- Filter på status -->
+      <div class="segmented-control" role="tablist" aria-label="Filtrera på status" id="todoStatusFilterBar">
+        <button type="button" class="seg-btn is-active" data-todo-status="open" role="tab" aria-selected="true">Kvar</button>
+        <button type="button" class="seg-btn" data-todo-status="done" role="tab" aria-selected="false">Klara</button>
+        <button type="button" class="seg-btn" data-todo-status="all" role="tab" aria-selected="false">Alla</button>
+      </div>
+
+      <!-- Filter på tagg (de 5 husen + Tomt/Allmänt) -->
+      <div id="todoTagFilterRow" class="filter-scroll-row" role="group" aria-label="Filtrera på hus eller område"></div>
+
+      <!-- Uppgiftslista -->
+      <ul id="todoList" class="todo-list" aria-live="polite"></ul>
+    </section>
+  </div>
+
+  <!-- ================================================================
+       BOTTENNAVIGERING (Utbyggbar verktygshubb)
+       ================================================================ -->
+  <nav class="bottom-nav" aria-label="Huvudnavigering">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-tab is-active" data-tab="shutdown" aria-current="page">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5" />
+          <path d="M5 9.5V20h14V9.5" />
+          <path d="M9 14l2 2 4-4" />
+        </svg>
+        <span>Avstängning</span>
+        <span id="navShutdownBadge" class="nav-badge" style="display:none;">0</span>
+      </button>
+
+      <button type="button" class="nav-tab" data-tab="todo">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 11l3 3L22 4" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+        </svg>
+        <span>To-Do</span>
+        <span id="navTodoBadge" class="nav-badge" style="display:none;">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================================================================
+       MODAL 1: HUSVY (Checklista + Planlösning)
+       ================================================================ -->
+  <div id="houseModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="houseModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="houseModalTitle" class="modal-title">Hus</h2>
+          <p id="houseModalSubtitle" class="modal-subtitle"></p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="houseModal" aria-label="Stäng">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="houseStatusBanner" class="status-banner red">
+          <span id="houseStatusText">Ej påbörjad</span>
+          <span id="houseStatusCount">0 / 0</span>
+        </div>
+
+        <!-- Husflikar: Checklista | Planlösning -->
+        <div class="segmented-control cols-2" role="tablist" aria-label="Husvy" id="houseInnerTabBar">
+          <button type="button" class="seg-btn is-active" data-house-tab="checklist" role="tab" aria-selected="true">
+            Checklista
+          </button>
+          <button type="button" class="seg-btn" data-house-tab="floorplan" role="tab" aria-selected="false">
+            Planlösning
+          </button>
+        </div>
+
+        <!-- Checklista-innehåll -->
+        <div id="houseChecklistPanel" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="segmented-control" role="tablist" aria-label="Fasfilter i husvy" id="housePhaseFilterBar">
+            <button type="button" class="seg-btn is-active" data-house-phase="all">Alla</button>
+            <button type="button" class="seg-btn" data-house-phase="runda1">Runda 1</button>
+            <button type="button" class="seg-btn" data-house-phase="runda2">Runda 2</button>
+          </div>
+          <div id="houseChecklistContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+
+        <!-- Planlösnings-innehåll (förberett för framtida bilder) -->
+        <div id="houseFloorplanPanel" style="display:none;">
+          <div id="houseFloorplanContent" class="floorplan-box"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       MODAL 2: REDIGERA TO-DO
+       ================================================================ -->
+  <div id="todoEditModal" class="modal-backdrop is-centered" role="dialog" aria-modal="true" aria-labelledby="todoEditModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="todoEditModalTitle" class="modal-title">Redigera uppgift</h2>
+        <button type="button" class="modal-close-btn" data-close-modal="todoEditModal" aria-label="Stäng">✕</button>
+      </div>
+      <form id="todoEditForm" class="modal-body">
+        <input type="hidden" id="editTodoId" />
+        <div class="field-group">
+          <label class="field-label" for="editTodoTitle">Uppgift</label>
+          <input type="text" id="editTodoTitle" class="text-input" required />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="editTodoNotes">Anteckningar</label>
+          <textarea id="editTodoNotes" class="textarea-input" placeholder="Valfria detaljer..."></textarea>
+        </div>
+        <div class="todo-form-options">
+          <div class="field-group">
+            <label class="field-label" for="editTodoTag">Hus / Tagg</label>
+            <select id="editTodoTag" class="select-input"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="editTodoPriority">Prioritet</label>
+            <select id="editTodoPriority" class="select-input">
+              <option value="high">Hög</option>
+              <option value="medium">Normal</option>
+              <option value="low">Låg</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button type="button" class="btn btn-secondary" data-close-modal="todoEditModal" style="flex:1;">Avbryt</button>
+          <button type="submit" class="btn btn-primary" style="flex:2;">Spara ändringar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       MODAL 3: INSTÄLLNINGAR & BACKUP
+       ================================================================ -->
+  <div id="settingsModal" class="modal-backdrop is-centered" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsModalTitle" class="modal-title">Inställningar &amp; Backup</h2>
+          <p class="modal-subtitle">All data sparas lokalt på enheten (offline)</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="settingsModal" aria-label="Stäng">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="settings-block">
+          <h3>Export &amp; Import (JSON-backup)</h3>
+          <p>Spara en säkerhetskopia av checklistestatus, kalibrerade kartkoordinater och din To-Do-lista, eller för över till en annan mobil.</p>
+          <div class="settings-btn-row">
+            <button type="button" id="exportBackupBtn" class="btn btn-sm btn-primary">Exportera JSON</button>
+            <button type="button" id="importBackupBtn" class="btn btn-sm btn-secondary">Importera JSON</button>
+            <input type="file" id="importBackupFile" accept="application/json,.json" style="display:none;" />
+          </div>
+        </div>
+
+        <div class="settings-block season-box">
+          <h3>Säsongshantering</h3>
+          <p>Nollställer alla avbockade punkter och "Ej aktuellt"-markeringar i Stugavstängningen inför en ny säsong. Din To-Do-lista och kalibrerade kartpositioner sparas.</p>
+          <div class="settings-btn-row">
+            <button type="button" id="settingsResetSeasonBtn" class="btn btn-sm btn-danger">Nollställ avstängningen</button>
+          </div>
+        </div>
+
+        <div class="settings-block">
+          <h3>Om appen</h3>
+          <p id="settingsVersionText">Stugan v1.0 • Lägg till på hemskärmen i Safari/Chrome för egen stugikon.</p>
+          <div class="settings-btn-row">
+            <a href="../" class="btn btn-sm btn-secondary">Öppna Matlistan ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       MODAL 4: BEKRÄFTA SÄSONGSNOLLSTÄLLNING
+       ================================================================ -->
+  <div id="resetSeasonModal" class="modal-backdrop is-centered" role="dialog" aria-modal="true" aria-labelledby="resetSeasonModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="resetSeasonModalTitle" class="modal-title">Nollställa hela avstängningen?</h2>
+        <button type="button" class="modal-close-btn" data-close-modal="resetSeasonModal" aria-label="Stäng">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;font-size:0.92rem;color:var(--text-secondary);">
+          Detta rensar <strong>alla avbockningar och "Ej aktuellt"-markeringar</strong> för samtliga fem hus så att alla hus återställs till rött inför nästa säsong.
+        </p>
+        <p style="margin:0;font-size:0.84rem;color:var(--text-muted);">
+          Din To-Do-lista och eventuella kalibrerade kartkoordinater påverkas inte.
+        </p>
+        <div style="display:flex;gap:8px;margin-top:6px;">
+          <button type="button" class="btn btn-secondary" data-close-modal="resetSeasonModal" style="flex:1;">Avbryt</button>
+          <button type="button" id="confirmResetSeasonBtn" class="btn btn-danger-solid" style="flex:1.4;">Ja, nollställ allt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js?v=1.0"></script>
+  <script src="app.js?v=1.0"></script>
+</body>
+</html>
