@@ -329,7 +329,8 @@ button, input, select, textarea {
 
 .add-main-row {
   display: flex;
-  gap: 8px;
+  align-items: stretch;
+  gap: 6px;
 }
 
 .input-clear-wrap {
@@ -353,7 +354,7 @@ button, input, select, textarea {
 }
 
 .input-field.input-with-clear {
-  padding-right: 34px;
+  padding-right: 32px;
 }
 
 .input-field:focus {
@@ -386,6 +387,95 @@ button, input, select, textarea {
 .input-clear-btn:active {
   background: var(--border);
   color: var(--text);
+}
+
+.btn-voice-icon {
+  flex: 0 0 auto;
+  width: 42px;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--primary);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.btn-voice-icon:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.btn-voice-icon.is-listening {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+  animation: voiceBtnPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes voiceBtnPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(197, 48, 48, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(197, 48, 48, 0);
+  }
+}
+
+.voice-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.voice-status-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.voice-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  flex: 0 0 auto;
+  animation: voiceDotBlink 1s ease-in-out infinite;
+}
+
+@keyframes voiceDotBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.voice-stop-btn {
+  border: 1px solid var(--danger-border);
+  background: var(--surface);
+  color: var(--danger);
+  border-radius: 7px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.voice-stop-btn:hover {
+  border-color: var(--danger);
 }
 
 .add-sub-row {
@@ -460,6 +550,10 @@ button, input, select, textarea {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.btn-add-submit {
+  padding: 10px 13px;
 }
 
 .btn-primary:hover {
@@ -2067,6 +2161,8 @@ html[data-theme="dark"] .kasse-svg {
   .kasse-flutter,
   .kasse-eyes-blink,
   .kasse-pupils,
+  .btn-voice-icon.is-listening,
+  .voice-live-dot,
   .celebration-overlay.open .celebration-progress {
     animation: none !important;
     transition: none !important;

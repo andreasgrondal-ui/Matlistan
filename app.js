@@ -62,6 +62,14 @@
   let versionTapCount = 0;
   let lastVersionTapAt = 0;
 
+  /* Röstinmatning (Web Speech API – startar enbart på knapptryck och stängs av direkt vid paus/bakgrund/timeout) */
+  const VOICE_MAX_LISTEN_MS = 12000;
+  let voiceRecognition = null;
+  let voiceListening = false;
+  let voiceHasStarted = false;
+  let voiceSafetyTimer = null;
+  let voiceBaseText = '';
+
   function generateId() {
     return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   }
@@ -1503,7 +1511,163 @@
     }).join('');
   }
 
+  function getSpeechRecognitionCtor() {
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+
+  function setVoiceUiState(isListening, statusText) {
+    const btn = document.getElementById('voiceInputBtn');
+    const bar = document.getElementById('voiceStatusBar');
+    const textEl = document.getElementById('voiceStatusText');
+
+    if (btn) {
+      btn.classList.toggle('is-listening', Boolean(isListening));
+      btn.setAttribute('aria-pressed', isListening ? 'true' : 'false');
+      btn.setAttribute('aria-label', isListening ? 'Stoppa röstinmatning' : 'Tala in varor med mikrofon');
+      btn.title = isListening ? 'Stoppa röstinmatning' : 'Tala in varor';
+    }
+    if (bar) {
+      bar.style.display = isListening ? 'flex' : 'none';
+    }
+    if (textEl && statusText) {
+      textEl.textContent = statusText;
+    }
+  }
+
+  function stopVoiceRecognition(forceAbort) {
+    if (voiceSafetyTimer) {
+      clearTimeout(voiceSafetyTimer);
+      voiceSafetyTimer = null;
+    }
+
+    const rec = voiceRecognition;
+    voiceRecognition = null;
+    voiceListening = false;
+    voiceHasStarted = false;
+    setVoiceUiState(false);
+
+    if (rec) {
+      rec.onstart = null;
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
+      try {
+        if (forceAbort) {
+          rec.abort();
+        } else {
+          rec.stop();
+        }
+      } catch (e) {
+        try { rec.abort(); } catch (e2) {}
+      }
+    }
+  }
+
+  function startVoiceRecognition(onTranscriptChange) {
+    if (document.hidden) return;
+
+    if (voiceListening) {
+      stopVoiceRecognition(false);
+      return;
+    }
+
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      showToast('Din webbläsare saknar stöd för röstinmatning');
+      return;
+    }
+
+    if (window.isSecureContext === false) {
+      showToast('Röstinmatning kräver säker anslutning (HTTPS)');
+      return;
+    }
+
+    const nameInput = document.getElementById('itemNameInput');
+    if (!nameInput) return;
+
+    const rec = new Ctor();
+    rec.lang = 'sv-SE';
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    voiceRecognition = rec;
+    voiceListening = true;
+    voiceHasStarted = false;
+    voiceBaseText = nameInput.value.trim();
+
+    setVoiceUiState(true, 'Startar mikrofon...');
+
+    /* Säkerhetstimeout: mikrofonen stängs alltid av efter max 12 sekunder */
+    voiceSafetyTimer = setTimeout(function () {
+      if (voiceListening) {
+        stopVoiceRecognition(true);
+        showToast('Mikrofonen stängdes av automatiskt');
+      }
+    }, VOICE_MAX_LISTEN_MS);
+
+    rec.onstart = function () {
+      if (voiceRecognition !== rec) return;
+      voiceHasStarted = true;
+      setVoiceUiState(true, 'Lyssnar... prata nu');
+    };
+
+    rec.onresult = function (event) {
+      if (voiceRecognition !== rec || document.hidden) return;
+      const pieces = [];
+      for (let i = 0; i < event.results.length; i++) {
+        const res = event.results[i];
+        if (res && res[0] && res[0].transcript) {
+          pieces.push(res[0].transcript);
+        }
+      }
+      const spoken = pieces.join(' ').replace(/\s+/g, ' ').trim();
+      if (!spoken) return;
+
+      nameInput.value = voiceBaseText ? (voiceBaseText + ', ' + spoken) : spoken;
+      if (typeof onTranscriptChange === 'function') {
+        onTranscriptChange();
+      }
+    };
+
+    rec.onerror = function (event) {
+      if (voiceRecognition !== rec) return;
+      const code = event && event.error ? event.error : '';
+      stopVoiceRecognition(true);
+
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        showToast('Mikrofonbehörighet nekad i webbläsaren');
+      } else if (code === 'no-speech') {
+        showToast('Hörde inget tal – försök igen');
+      } else if (code === 'audio-capture') {
+        showToast('Ingen mikrofon hittades på enheten');
+      } else if (code === 'network') {
+        showToast('Kunde inte nå taligenkänningen');
+      } else if (code && code !== 'aborted') {
+        showToast('Kunde inte starta röstinmatningen');
+      }
+    };
+
+    rec.onend = function () {
+      if (voiceRecognition !== rec) return;
+      stopVoiceRecognition(false);
+      if (typeof onTranscriptChange === 'function') {
+        onTranscriptChange();
+      }
+    };
+
+    try {
+      rec.start();
+    } catch (err) {
+      stopVoiceRecognition(true);
+      showToast('Kunde inte starta mikrofonen');
+    }
+  }
+
   function openModal(id) {
+    if (voiceListening) {
+      stopVoiceRecognition(true);
+    }
     const el = document.getElementById(id);
     if (el) el.classList.add('open');
   }
@@ -1839,8 +2003,27 @@
     nameInput.addEventListener('input', updateAddInputPreview);
     catSelect.addEventListener('change', updateAddInputPreview);
 
+    const voiceInputBtn = document.getElementById('voiceInputBtn');
+    const stopVoiceBtn = document.getElementById('stopVoiceBtn');
+
+    if (voiceInputBtn && getSpeechRecognitionCtor()) {
+      voiceInputBtn.style.display = 'inline-flex';
+      voiceInputBtn.addEventListener('click', function () {
+        startVoiceRecognition(updateAddInputPreview);
+      });
+    }
+
+    if (stopVoiceBtn) {
+      stopVoiceBtn.addEventListener('click', function () {
+        stopVoiceRecognition(false);
+      });
+    }
+
     if (clearInputBtn) {
       clearInputBtn.addEventListener('click', function () {
+        if (voiceListening) {
+          stopVoiceRecognition(true);
+        }
         nameInput.value = '';
         catSelect.value = 'auto';
         updateAddInputPreview();
@@ -1850,6 +2033,9 @@
 
     document.getElementById('addItemForm').addEventListener('submit', function (e) {
       e.preventDefault();
+      if (voiceListening) {
+        stopVoiceRecognition(true);
+      }
       const rawInput = nameInput.value.trim();
       if (!rawInput) return;
 
@@ -2668,8 +2854,32 @@
 
     /* Stäng av direkt om användaren lämnar appen/fliken eller låser skärmen */
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden && wakeLockActive) {
-        disableWakeLock('hidden');
+      if (document.hidden) {
+        if (wakeLockActive) {
+          disableWakeLock('hidden');
+        }
+        if (voiceListening) {
+          stopVoiceRecognition(true);
+        }
+      }
+    });
+
+    window.addEventListener('pagehide', function () {
+      if (voiceListening) {
+        stopVoiceRecognition(true);
+      }
+    });
+
+    window.addEventListener('beforeunload', function () {
+      if (voiceListening) {
+        stopVoiceRecognition(true);
+      }
+    });
+
+    window.addEventListener('blur', function () {
+      /* Avbryt direkt vid fönsterbyte om mikrofonen redan är aktiv (utan att avbryta webbläsarens behörighetsruta) */
+      if (voiceListening && voiceHasStarted) {
+        stopVoiceRecognition(true);
       }
     });
 
