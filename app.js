@@ -96,11 +96,198 @@
     return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
   }
 
-  /* Tolka antal, vikt/volym och varunamn ur fritext */
-  /* Dela inmatning på kommatecken/semikolon/radbrytningar utan att bryta decimaltal (1,5 dl) eller parenteser */
+  /* Tolka antal, vikt/volym och varunamn ur fritext och diktering */
+  const SWEDISH_NUM_ONES = {
+    noll: 0, en: 1, ett: 1, två: 2, tre: 3, fyra: 4, fem: 5,
+    sex: 6, sju: 7, åtta: 8, nio: 9
+  };
+
+  const SWEDISH_NUM_TEENS = {
+    tio: 10, elva: 11, tolv: 12, tretton: 13, fjorton: 14,
+    femton: 15, sexton: 16, sjutton: 17, arton: 18, nitton: 19
+  };
+
+  const SWEDISH_NUM_TENS = {
+    tjugo: 20, trettio: 30, fyrtio: 40, femtio: 50,
+    sextio: 60, sjuttio: 70, åttio: 80, nittio: 90
+  };
+
+  const AMOUNT_UNIT_PATTERN = '(?:kg|kilos?|kilograms?|hg|hektos?|hektograms?|g|gr|grams?|l|liters?|dl|deciliters?|cl|centiliters?|ml|milliliters?)';
+  const COUNT_UNIT_PATTERN = '(?:st|stycken|styck|pkt|paket|förp|förpackningar|förpackning|påsar|påse|burkar|burk|flaskor|flaska|kartonger|kartong|tuber|tub|askar|ask|rullar|rulle|knippen|knippe|krukor|kruka|nät)';
+
+  /* Sammansatta svenska varu-/smaknamn med "och" som inte får delas i två varor */
+  const PROTECTED_OCH_PHRASES = [
+    'salt och vinäger',
+    'dill och gräslök',
+    'gräddfil och lök',
+    'sourcream och onion',
+    'sour cream och onion',
+    'vitlök och örter',
+    'örter och vitlök',
+    'tomat och basilika',
+    'basilika och tomat',
+    'hallon och lakrits',
+    'äpple och kanel',
+    'kanel och äpple',
+    'chili och lime',
+    'citron och lime',
+    'ingefära och citron',
+    'citron och ingefära',
+    'honung och senap',
+    'sweet och sour',
+    'söt och sur',
+    'havssalt och svartpeppar',
+    'ost och lök',
+    'svart och vitpeppar'
+  ];
+
+  function normalizeAmountUnit(rawUnit) {
+    const u = String(rawUnit || '').toLowerCase();
+    if (u === 'kilo' || u === 'kilos' || u === 'kilogram' || u === 'kilograms') return 'kg';
+    if (u === 'hekto' || u === 'hektos' || u === 'hektogram' || u === 'hektograms') return 'hg';
+    if (u === 'gr' || u === 'gram' || u === 'grams') return 'g';
+    if (u === 'liter' || u === 'liters') return 'l';
+    if (u === 'deciliter' || u === 'deciliters') return 'dl';
+    if (u === 'centiliter' || u === 'centiliters') return 'cl';
+    if (u === 'milliliter' || u === 'milliliters') return 'ml';
+    return u;
+  }
+
+  function parseSwedishNumberToken(word) {
+    const w = String(word || '').toLowerCase();
+    if (!w) return null;
+    if (Object.prototype.hasOwnProperty.call(SWEDISH_NUM_ONES, w)) return SWEDISH_NUM_ONES[w];
+    if (Object.prototype.hasOwnProperty.call(SWEDISH_NUM_TEENS, w)) return SWEDISH_NUM_TEENS[w];
+    if (Object.prototype.hasOwnProperty.call(SWEDISH_NUM_TENS, w)) return SWEDISH_NUM_TENS[w];
+    if (w === 'hundra') return 100;
+    if (w === 'tusen' || w === 'etttusen' || w === 'ettusen') return 1000;
+
+    /* Sammansatta tiotal, t.ex. "tjugofem", "trettiotvå" */
+    const tensKeys = Object.keys(SWEDISH_NUM_TENS);
+    for (let i = 0; i < tensKeys.length; i++) {
+      const tk = tensKeys[i];
+      if (w.indexOf(tk) === 0 && w.length > tk.length) {
+        const tail = w.slice(tk.length);
+        if (Object.prototype.hasOwnProperty.call(SWEDISH_NUM_ONES, tail) && SWEDISH_NUM_ONES[tail] > 0) {
+          return SWEDISH_NUM_TENS[tk] + SWEDISH_NUM_ONES[tail];
+        }
+      }
+    }
+
+    /* Sammansatta hundratal, t.ex. "femhundra", "tvåhundrafemtio", "etthundra" */
+    const hIdx = w.indexOf('hundra');
+    if (hIdx !== -1) {
+      const prefix = w.slice(0, hIdx);
+      const suffix = w.slice(hIdx + 6);
+      let hundreds = 1;
+      if (prefix) {
+        if (!Object.prototype.hasOwnProperty.call(SWEDISH_NUM_ONES, prefix) || SWEDISH_NUM_ONES[prefix] === 0) {
+          return null;
+        }
+        hundreds = SWEDISH_NUM_ONES[prefix];
+      }
+      if (!suffix) return hundreds * 100;
+      const tailVal = parseSwedishNumberToken(suffix);
+      if (tailVal !== null && tailVal > 0 && tailVal < 100) {
+        return hundreds * 100 + tailVal;
+      }
+    }
+
+    return null;
+  }
+
+  /* Slår ihop upp till tre efterföljande talord, t.ex. "två hundra femtio" -> 250 */
+  function parseSwedishNumberSequence(words, startIdx) {
+    if (startIdx >= words.length) return null;
+    const first = parseSwedishNumberToken(words[startIdx]);
+    if (first === null) return null;
+
+    let value = first;
+    let consumed = 1;
+
+    /* T.ex. "fem hundra" -> 500 eller "ett tusen" -> 1000 */
+    if (startIdx + consumed < words.length) {
+      const nextWord = words[startIdx + consumed].toLowerCase();
+      if (value >= 1 && value <= 9 && nextWord === 'hundra') {
+        value = value * 100;
+        consumed += 1;
+      } else if (value === 1 && nextWord === 'tusen') {
+        value = 1000;
+        consumed += 1;
+      }
+    }
+
+    /* T.ex. "två hundra femtio" -> 250 eller "tvåhundra femtio" -> 250 */
+    if (value >= 100 && value <= 900 && value % 100 === 0 && startIdx + consumed < words.length) {
+      const nextVal = parseSwedishNumberToken(words[startIdx + consumed]);
+      if (nextVal !== null && nextVal > 0 && nextVal < 100) {
+        value += nextVal;
+        consumed += 1;
+      }
+    }
+
+    /* T.ex. "tjugo fem" -> 25 (eller "två hundra tjugo fem" -> 225) */
+    if (value % 100 >= 20 && value % 10 === 0 && startIdx + consumed < words.length) {
+      const nextVal = parseSwedishNumberToken(words[startIdx + consumed]);
+      if (nextVal !== null && nextVal >= 1 && nextVal <= 9) {
+        value += nextVal;
+        consumed += 1;
+      }
+    }
+
+    return { value: value, consumed: consumed };
+  }
+
+  /* Konvertera talade bråkdelar och decimaltal ("en och en halv", "ett komma fem") före uppdelning på "och" */
+  function normalizeSpokenDecimals(text) {
+    let working = String(text || '');
+
+    /* "en och en halv", "två och en halv", "ett och ett halvt", "1 och en halv" -> "1,5", "2,5" */
+    working = working.replace(
+      /(^|[\s,;(])(en|ett|två|tre|fyra|fem|sex|sju|åtta|nio|tio|\d{1,2})\s+och\s+(?:en\s+halv|ett\s+halvt)(?=[\s,;.)!?]|$)/gi,
+      function (match, lead, numWord) {
+        const lower = numWord.toLowerCase();
+        const base = /^\d+$/.test(lower) ? parseInt(lower, 10) : SWEDISH_NUM_ONES[lower] || SWEDISH_NUM_TEENS[lower];
+        if (typeof base !== 'number' || Number.isNaN(base)) return match;
+        return lead + base + ',5';
+      }
+    );
+
+    /* "ett komma fem", "1 komma 5", "noll komma fem" -> "1,5", "0,5" */
+    working = working.replace(
+      /(^|[\s,;(])(noll|en|ett|två|tre|fyra|fem|sex|sju|åtta|nio|tio|\d{1,2})\s+komma\s+(noll|en|ett|två|tre|fyra|fem|sex|sju|åtta|nio|\d)(?=[\s,;.)!?]|$)/gi,
+      function (match, lead, intWord, decWord) {
+        const iLow = intWord.toLowerCase();
+        const dLow = decWord.toLowerCase();
+        const intVal = /^\d+$/.test(iLow) ? parseInt(iLow, 10) : (Object.prototype.hasOwnProperty.call(SWEDISH_NUM_ONES, iLow) ? SWEDISH_NUM_ONES[iLow] : SWEDISH_NUM_TEENS[iLow]);
+        const decVal = /^\d+$/.test(dLow) ? parseInt(dLow, 10) : SWEDISH_NUM_ONES[dLow];
+        if (typeof intVal !== 'number' || typeof decVal !== 'number') return match;
+        return lead + intVal + ',' + decVal;
+      }
+    );
+
+    return working;
+  }
+
+  /* Ta bort vanliga inledande dikteringsfraser ("lägg till ...", "köp ...", "vi behöver ...") */
+  function stripDictationCommandPrefix(text) {
+    let working = String(text || '').trim();
+    const cmdRe = /^(?:lägg\s+till|skriv\s+upp|sätt\s+upp|vi\s+behöver|jag\s+behöver|behöver|köp(?:\s+hem)?|handla|ta\s+med|glöm\s+inte(?:\s+att\s+köpa)?)\s+/i;
+    const match = working.match(cmdRe);
+    if (match && working.slice(match[0].length).trim()) {
+      working = working.slice(match[0].length).trim();
+    }
+    return working;
+  }
+
+  /* Dela inmatning på kommatecken, semikolon, radbrytningar, punkt samt dikterade "och"/"samt"
+     utan att bryta decimaltal (1,5 dl), parenteser, förkortningar eller sammansatta produktnamn */
   function splitMultiItemInput(rawInput) {
-    const src = String(rawInput || '').trim();
+    let src = String(rawInput || '').trim();
     if (!src) return [];
+
+    src = stripDictationCommandPrefix(src);
+    src = normalizeSpokenDecimals(src);
 
     const protectedTokens = [];
     function stash(match) {
@@ -111,32 +298,113 @@
 
     /* 1. Skydda parentesgrupper (t.ex. "chips (salt, dill)") */
     let working = src.replace(/\([^()]*\)/g, stash);
-    /* 2. Skydda svenska decimaltal (t.ex. "1,5 dl", "3,5 liter", "0,5") */
-    working = working.replace(/\b\d+,\d+\b/g, stash);
+    /* 2. Skydda decimaltal med komma eller punkt (t.ex. "1,5 dl", "1.5 l", "0,5") */
+    working = working.replace(/\b\d+[.,]\d+\b/g, stash);
+    /* 3. Skydda vanliga förkortningar med punkt (t.ex. "ca. 5 äpplen", "Dr. Oetker", "2 st.") */
+    working = working.replace(/(^|[\s,;(])(?:ca|t\.ex|m\.m|dr|mr|mrs|st|pkt|förp|kg|hg|g|gr|dl|cl|ml|l)\.(?=[\s,;)|]|$)/gi, stash);
+    /* 4. Skydda bindestreckskopplade uttryck (t.ex. "tvätt- och sköljmedel", "svart- och vitpeppar") */
+    working = working.replace(/[a-zåäöA-ZÅÄÖ]+[-–]\s*och\s+[a-zåäöA-ZÅÄÖ]+/g, stash);
+    /* 5. Skydda kända sammansatta varunamn/smaker med "och" */
+    working = working.replace(/(^|[\s,;])chips\s+salt\s+och\s+peppar(?=[\s,;.)!?]|$)/gi, stash);
+    working = working.replace(/(^|[\s,;])(?:röd|grön|gul|mörk|ljus)\s+och\s+(?:röd|grön|gul|mörk|ljus)\s+[a-zåäöA-ZÅÄÖ]+/gi, stash);
+    for (let i = 0; i < PROTECTED_OCH_PHRASES.length; i++) {
+      const phrase = PROTECTED_OCH_PHRASES[i];
+      const phraseRe = new RegExp('(^|[\\s,;])' + phrase.replace(/\s+/g, '\\s+') + '(?=[\\s,;.)!?]|$)', 'gi');
+      working = working.replace(phraseRe, stash);
+    }
+
+    const fillerPrefixRe = /^(?:och|samt|plus|sen|sedan|också|även|lite)\s+/i;
 
     return working
-      .split(/[,;\n]+/)
+      .split(/(?:[,;\n]+|[.!?]+(?:\s+|$)|\s+(?:och|samt)\s+)/i)
       .map(function (part) {
         let restored = part;
         for (let i = 0; i < protectedTokens.length; i++) {
           restored = restored.split('@@P' + i + '@@').join(protectedTokens[i]);
         }
-        return restored.replace(/\s+/g, ' ').trim();
+        restored = restored.replace(/\s+/g, ' ').trim();
+        restored = restored.replace(/[.!?,;:]+$/, '').trim();
+
+        /* Ta bort överblivna dikteringsord i början (t.ex. "och sen lite mjölk" -> "mjölk") */
+        let guard = 0;
+        while (guard < 4) {
+          const m = restored.match(fillerPrefixRe);
+          if (!m || !restored.slice(m[0].length).trim()) break;
+          restored = restored.slice(m[0].length).trim();
+          guard += 1;
+        }
+
+        return restored;
       })
       .filter(Boolean);
   }
 
+  /* Konvertera talade svenska talord och halvor till siffror i början av varan eller intill måttenheter */
+  function normalizeSpokenNumbersInItem(text) {
+    let working = normalizeSpokenDecimals(text);
+
+    /* Halvliter / halvkilo / "en halv liter" / "ett halvt kilo" / "en halv dl" */
+    working = working.replace(/(^|\s)(?:en\s+)?halv\s*liters?(?=\s|$)/gi, '$10,5 l');
+    working = working.replace(/(^|\s)(?:ett\s+)?halv(?:t\s+|\s*)kilos?(?=\s|$)/gi, '$10,5 kg');
+    working = working.replace(
+      new RegExp('(^|\\s)(?:en\\s+halv|ett\\s+halvt)\\s+(' + AMOUNT_UNIT_PATTERN + ')(?=\\s|$)', 'gi'),
+      '$10,5 $2'
+    );
+
+    /* "ett halvt dussin", "ett dussin", "ett par" (endast om något följer) */
+    working = working.replace(/(^|\s)ett\s+halvt\s+dussin(?=\s+\S)/gi, '$16');
+    working = working.replace(/(^|\s)ett\s+dussin(?=\s+\S)/gi, '$112');
+    working = working.replace(/(^|\s)ett\s+par(?=\s+\S)/gi, '$12');
+
+    const words = working.split(/\s+/).filter(Boolean);
+    if (words.length === 0) return working;
+
+    const unitTokenRe = new RegExp('^(?:' + AMOUNT_UNIT_PATTERN + '|' + COUNT_UNIT_PATTERN + ')$', 'i');
+    const approxWordRe = /^(?:ca\.?|cirka|ungefär|typ)$/i;
+    const out = [];
+    let i = 0;
+
+    while (i < words.length) {
+      const seq = parseSwedishNumberSequence(words, i);
+      if (seq && seq.value > 0) {
+        const isStart = (i === 0);
+        const afterApprox = (i > 0 && approxWordRe.test(words[i - 1]));
+        const nextWord = (i + seq.consumed < words.length) ? words[i + seq.consumed] : '';
+        const followedByUnit = Boolean(nextWord && unitTokenRe.test(nextWord));
+        const hasMoreAfter = (i + seq.consumed < words.length);
+
+        if ((isStart && hasMoreAfter) || afterApprox || followedByUnit) {
+          out.push(String(seq.value));
+          i += seq.consumed;
+          continue;
+        }
+      }
+
+      out.push(words[i]);
+      i += 1;
+    }
+
+    return out.join(' ');
+  }
+
   function parseSmartItemInput(rawInput) {
     let rest = String(rawInput || '').trim();
+    rest = stripDictationCommandPrefix(rest);
+    rest = rest.replace(/[.!?,;:]+$/, '').trim();
+    rest = normalizeSpokenNumbersInItem(rest);
+
     let quantity = 1;
     let amount = '';
     let approxNote = '';
 
-    /* 1. "ca" / "cirka" före antal i början, t.ex. "ca 20 st korvbröd" eller "ca 20 korvbröd" */
-    const approxPrefixMatch = rest.match(/^(?:ca\.?|cirka)\s*(\d{1,2})\s*(st|stycken|pkt|paket|förp|påsar|påse|burkar|burk|flaskor|flaska)?(?=\s+|$)/i);
+    const weightOrVolStartRe = new RegExp('^' + AMOUNT_UNIT_PATTERN + '(?=\\s|$)', 'i');
+
+    /* 1. "ca" / "cirka" / "ungefär" / "typ" före antal i början, t.ex. "ca 20 st korvbröd" eller "ungefär 5 äpplen" */
+    const approxPrefixRe = new RegExp('^(?:ca\\.?|cirka|ungefär|typ)\\s*(\\d{1,2})\\s*(' + COUNT_UNIT_PATTERN + ')?(?=\\s+|$)', 'i');
+    const approxPrefixMatch = rest.match(approxPrefixRe);
     if (approxPrefixMatch) {
       const afterApprox = rest.slice(approxPrefixMatch[0].length).trim();
-      const startsWithWeightOrVol = /^(?:kg|hg|g|gr|gram|l|liter|dl|cl|ml)\b/i.test(afterApprox);
+      const startsWithWeightOrVol = weightOrVolStartRe.test(afterApprox);
       if (afterApprox && !startsWithWeightOrVol) {
         quantity = Math.max(1, Math.min(99, parseInt(approxPrefixMatch[1], 10) || 1));
         const unitLabel = approxPrefixMatch[2] ? approxPrefixMatch[2].toLowerCase() : 'st';
@@ -145,16 +413,18 @@
       }
     }
 
-    /* 2. "ca" / "cirka" före antal i slutet (med eller utan parentes), t.ex. "Korvbröd ca 20 st" eller "Korvbröd (ca 20 st)" */
+    /* 2. "ca" / "cirka" / "ungefär" / "typ" före antal i slutet (med eller utan parentes) */
     if (!approxNote) {
-      const approxEndMatch = rest.match(/\s*\(?\s*(?:ca\.?|cirka)\s*(\d{1,2})(?:\s*(st|stycken|pkt|paket|förp|påsar|påse|burkar|burk|flaskor|flaska))?\s*\)?$/i);
+      const approxEndRe = new RegExp('\\s*\\(?\\s*(?:ca\\.?|cirka|ungefär|typ)\\s*(\\d{1,2})(?:\\s*(' + COUNT_UNIT_PATTERN + '))?\\s*\\)?$', 'i');
+      const approxEndMatch = rest.match(approxEndRe);
       if (approxEndMatch && rest.slice(0, approxEndMatch.index).trim()) {
         quantity = Math.max(1, Math.min(99, parseInt(approxEndMatch[1], 10) || 1));
         const unitLabel = approxEndMatch[2] ? approxEndMatch[2].toLowerCase() : 'st';
         approxNote = '(ca ' + quantity + ' ' + unitLabel + ')';
         rest = rest.slice(0, approxEndMatch.index).trim();
         /* Ta även bort eventuellt dubblerat antal i början, t.ex. "20 st Korvbröd (ca 20 st)" */
-        const dupPrefixMatch = rest.match(/^(\d{1,2})\s*(?:[x×]|st|stycken|pkt|paket|förp|påsar|påse|burkar|burk|flaskor|flaska)\s+/i);
+        const dupPrefixRe = new RegExp('^(\\d{1,2})\\s*(?:[x×]|' + COUNT_UNIT_PATTERN + ')\\s+', 'i');
+        const dupPrefixMatch = rest.match(dupPrefixRe);
         if (dupPrefixMatch && rest.slice(dupPrefixMatch[0].length).trim()) {
           rest = rest.slice(dupPrefixMatch[0].length).trim();
         }
@@ -168,7 +438,8 @@
         quantity = Math.max(1, Math.min(99, parseInt(xPrefixMatch[1], 10) || 1));
         rest = xPrefixMatch[2].trim();
       } else {
-        const unitPrefixMatch = rest.match(/^(\d{1,2})\s*(st|stycken|pkt|paket|förp|påsar|påse|burkar|burk|flaskor|flaska)\b\s+(.+)$/i);
+        const unitPrefixRe = new RegExp('^(\\d{1,2})\\s*(' + COUNT_UNIT_PATTERN + ')\\s+(.+)$', 'i');
+        const unitPrefixMatch = rest.match(unitPrefixRe);
         if (unitPrefixMatch && unitPrefixMatch[3].trim()) {
           quantity = Math.max(1, Math.min(99, parseInt(unitPrefixMatch[1], 10) || 1));
           rest = unitPrefixMatch[3].trim();
@@ -176,7 +447,7 @@
           const bareNumMatch = rest.match(/^(\d{1,2})\s+(.+)$/);
           if (bareNumMatch && bareNumMatch[2].trim()) {
             const afterNum = bareNumMatch[2].trim();
-            const startsWithWeightOrVol = /^(?:kg|hg|g|gr|gram|l|liter|dl|cl|ml)\b/i.test(afterNum);
+            const startsWithWeightOrVol = weightOrVolStartRe.test(afterNum);
             if (!startsWithWeightOrVol) {
               quantity = Math.max(1, Math.min(99, parseInt(bareNumMatch[1], 10) || 1));
               rest = afterNum;
@@ -188,7 +459,8 @@
 
     /* 4. Antal i slutet med "×2", "x2", "2x", "2×" eller "2 st" (före vikt/volym så t.ex. "Gräddfil 5 dl ×2" funkar) */
     if (quantity === 1 && !approxNote) {
-      const qtyEndMatch = rest.match(/\s+(?:[x×]\s*(\d{1,2})|(\d{1,2})\s*(?:[x×]|st|stycken|pkt|paket|förp))$/i);
+      const qtyEndRe = new RegExp('\\s+(?:[x×]\\s*(\\d{1,2})|(\\d{1,2})\\s*(?:[x×]|' + COUNT_UNIT_PATTERN + '))$', 'i');
+      const qtyEndMatch = rest.match(qtyEndRe);
       if (qtyEndMatch && rest.slice(0, qtyEndMatch.index).trim()) {
         const matchedNum = qtyEndMatch[1] || qtyEndMatch[2];
         quantity = Math.max(1, Math.min(99, parseInt(matchedNum, 10) || 1));
@@ -197,20 +469,18 @@
     }
 
     /* 5. Vikt eller volym i början eller slutet */
-    const amountStartMatch = rest.match(/^(\d+(?:[.,]\d+)?)\s*(kg|hg|g|gr|gram|l|liter|dl|cl|ml)\b\s*/i);
-    if (amountStartMatch) {
-      const unitNorm = amountStartMatch[2].toLowerCase() === 'gr' || amountStartMatch[2].toLowerCase() === 'gram'
-        ? 'g'
-        : (amountStartMatch[2].toLowerCase() === 'liter' ? 'l' : amountStartMatch[2].toLowerCase());
-      amount = amountStartMatch[1] + ' ' + unitNorm;
+    const amountStartRe = new RegExp('^(\\d+(?:[.,]\\d+)?)\\s*(' + AMOUNT_UNIT_PATTERN + ')(?=\\s|$)\\s*', 'i');
+    const amountStartMatch = rest.match(amountStartRe);
+    if (amountStartMatch && rest.slice(amountStartMatch[0].length).trim()) {
+      const unitNorm = normalizeAmountUnit(amountStartMatch[2]);
+      amount = amountStartMatch[1].replace('.', ',') + ' ' + unitNorm;
       rest = rest.slice(amountStartMatch[0].length).trim();
     } else {
-      const amountEndMatch = rest.match(/\s+(\d+(?:[.,]\d+)?)\s*(kg|hg|g|gr|gram|l|liter|dl|cl|ml)$/i);
+      const amountEndRe = new RegExp('(?:\\s+(?:på|om))?\\s+(\\d+(?:[.,]\\d+)?)\\s*(' + AMOUNT_UNIT_PATTERN + ')$', 'i');
+      const amountEndMatch = rest.match(amountEndRe);
       if (amountEndMatch && rest.slice(0, amountEndMatch.index).trim()) {
-        const unitNorm = amountEndMatch[2].toLowerCase() === 'gr' || amountEndMatch[2].toLowerCase() === 'gram'
-          ? 'g'
-          : (amountEndMatch[2].toLowerCase() === 'liter' ? 'l' : amountEndMatch[2].toLowerCase());
-        amount = amountEndMatch[1] + ' ' + unitNorm;
+        const unitNorm = normalizeAmountUnit(amountEndMatch[2]);
+        amount = amountEndMatch[1].replace('.', ',') + ' ' + unitNorm;
         rest = rest.slice(0, amountEndMatch.index).trim();
       }
     }
@@ -1497,51 +1767,86 @@
   /* Händelselyssnare */
   function bindEvents() {
     const nameInput = document.getElementById('itemNameInput');
+    const clearInputBtn = document.getElementById('clearItemInputBtn');
     const subRow = document.getElementById('addSubRow');
     const catSelect = document.getElementById('itemCategorySelect');
     const hint = document.getElementById('autoCategoryHint');
+    const multiPreview = document.getElementById('addMultiPreview');
 
-    nameInput.addEventListener('input', function () {
-      const val = nameInput.value.trim();
+    function updateAddInputPreview() {
+      const rawVal = nameInput.value;
+      const val = rawVal.trim();
+
+      if (clearInputBtn) {
+        clearInputBtn.style.display = rawVal.length > 0 ? 'inline-flex' : 'none';
+      }
+
       if (!val) {
         subRow.style.display = 'none';
+        if (multiPreview) {
+          multiPreview.style.display = 'none';
+          multiPreview.innerHTML = '';
+        }
         return;
       }
+
       subRow.style.display = 'flex';
       const segments = splitMultiItemInput(val);
+      const parsedItems = segments
+        .map(function (seg) { return parseSmartItemInput(seg); })
+        .filter(function (p) { return Boolean(p && p.name); });
+
       if (catSelect.value === 'auto') {
-        if (segments.length > 1) {
-          hint.textContent = '→ ' + segments.length + ' varor';
+        if (parsedItems.length > 1) {
+          hint.textContent = '→ ' + parsedItems.length + ' varor';
           hint.style.display = 'inline-block';
-        } else {
-          const parsedPreview = parseSmartItemInput(segments[0] || val);
-          const fixed = applySpellingFix(parsedPreview.name);
+        } else if (parsedItems.length === 1) {
+          const single = parsedItems[0];
+          const fixed = applySpellingFix(single.name);
           const parts = [];
-          if (parsedPreview.quantity > 1) parts.push(parsedPreview.quantity + ' st');
-          if (parsedPreview.amount) parts.push(parsedPreview.amount);
+          if (single.quantity > 1) parts.push(single.quantity + ' st');
+          if (single.amount) parts.push(single.amount);
           parts.push(classifyCategory(fixed));
           hint.textContent = '→ ' + parts.join(' • ');
           hint.style.display = 'inline-block';
-        }
-      } else {
-        hint.style.display = 'none';
-      }
-    });
-
-    catSelect.addEventListener('change', function () {
-      if (this.value === 'auto' && nameInput.value.trim()) {
-        const segments = splitMultiItemInput(nameInput.value.trim());
-        if (segments.length > 1) {
-          hint.textContent = '→ ' + segments.length + ' varor';
         } else {
-          const parsedPreview = parseSmartItemInput(segments[0] || nameInput.value.trim());
-          hint.textContent = '→ ' + classifyCategory(applySpellingFix(parsedPreview.name));
+          hint.style.display = 'none';
         }
-        hint.style.display = 'inline-block';
       } else {
         hint.style.display = 'none';
       }
-    });
+
+      if (multiPreview) {
+        if (parsedItems.length > 1) {
+          const chipsHtml = parsedItems.map(function (it) {
+            const metaParts = [];
+            if (it.quantity > 1) metaParts.push(it.quantity + ' st');
+            if (it.amount) metaParts.push(it.amount);
+            const metaHtml = metaParts.length > 0
+              ? '<span class="add-preview-chip-meta">' + escapeHtml(metaParts.join(' · ')) + '</span>'
+              : '';
+            return '<span class="add-preview-chip">' + metaHtml + '<span>' + escapeHtml(applySpellingFix(it.name)) + '</span></span>';
+          }).join('');
+          multiPreview.innerHTML = chipsHtml;
+          multiPreview.style.display = 'flex';
+        } else {
+          multiPreview.style.display = 'none';
+          multiPreview.innerHTML = '';
+        }
+      }
+    }
+
+    nameInput.addEventListener('input', updateAddInputPreview);
+    catSelect.addEventListener('change', updateAddInputPreview);
+
+    if (clearInputBtn) {
+      clearInputBtn.addEventListener('click', function () {
+        nameInput.value = '';
+        catSelect.value = 'auto';
+        updateAddInputPreview();
+        nameInput.focus();
+      });
+    }
 
     document.getElementById('addItemForm').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -1566,7 +1871,7 @@
 
       nameInput.value = '';
       catSelect.value = 'auto';
-      subRow.style.display = 'none';
+      updateAddInputPreview();
       nameInput.focus();
     });
 

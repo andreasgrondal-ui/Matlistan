@@ -332,6 +332,14 @@ button, input, select, textarea {
   gap: 8px;
 }
 
+.input-clear-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
 .input-field {
   width: 100%;
   padding: 10px 13px;
@@ -344,9 +352,40 @@ button, input, select, textarea {
   transition: border-color 0.15s, background 0.15s;
 }
 
+.input-field.input-with-clear {
+  padding-right: 34px;
+}
+
 .input-field:focus {
   border-color: var(--primary);
   background: var(--surface);
+}
+
+.input-clear-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+.input-clear-btn:hover,
+.input-clear-btn:active {
+  background: var(--border);
+  color: var(--text);
 }
 
 .add-sub-row {
@@ -379,6 +418,32 @@ button, input, select, textarea {
   padding: 4px 9px;
   border-radius: 999px;
   white-space: nowrap;
+}
+
+.add-multi-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.add-preview-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 500;
+  max-width: 100%;
+}
+
+.add-preview-chip-meta {
+  color: var(--primary);
+  font-weight: 700;
 }
 
 .btn-primary {

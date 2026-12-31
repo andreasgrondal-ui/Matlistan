@@ -27,7 +27,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=5.33" />
+  <link rel="stylesheet" href="style.css?v=5.34" />
 </head>
 <body>
   <div class="app-shell">
@@ -93,13 +93,23 @@
     <!-- Lägg till vara -->
     <form id="addItemForm" class="add-card" autocomplete="off">
       <div class="add-main-row">
-        <input
-          type="text"
-          id="itemNameInput"
-          class="input-field"
-          placeholder="Lägg till vara, t.ex. mjölk, jäst, bananer..."
-          aria-label="Varans namn"
-        />
+        <div class="input-clear-wrap">
+          <input
+            type="text"
+            id="itemNameInput"
+            class="input-field input-with-clear"
+            placeholder="Skriv eller diktera, t.ex. två mjölk och bröd..."
+            aria-label="Varans namn"
+            enterkeyhint="done"
+          />
+          <button
+            type="button"
+            id="clearItemInputBtn"
+            class="input-clear-btn"
+            aria-label="Rensa text"
+            style="display:none;"
+          >✕</button>
+        </div>
         <button type="submit" class="btn-primary">Lägg till</button>
       </div>
       <div id="addSubRow" class="add-sub-row" style="display:none;">
@@ -108,6 +118,7 @@
         </select>
         <span id="autoCategoryHint" class="auto-hint-pill"></span>
       </div>
+      <div id="addMultiPreview" class="add-multi-preview" style="display:none;" aria-live="polite"></div>
     </form>
 
     <!-- Aktiv inköpslista -->
@@ -260,7 +271,7 @@
       <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div id="appVersionTapTarget" class="version-tap-target">
           <div style="font-size:0.88rem;font-weight:700;">Appversion</div>
-          <div id="appVersionLabel" style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.33</div>
+          <div id="appVersionLabel" style="font-size:0.8rem;color:var(--text-muted);">Matlistan v5.34</div>
         </div>
         <button type="button" id="forceReloadAppBtn" class="btn-secondary" aria-label="Ladda om senaste versionen av appen">
           Uppdatera appen
@@ -692,9 +703,9 @@
   </div>
 
 
-  <script src="data.js?v=5.33"></script>
-  <script src="mascot.js?v=5.33"></script>
-  <script src="share.js?v=5.33"></script>
-  <script src="app.js?v=5.33"></script>
+  <script src="data.js?v=5.34"></script>
+  <script src="mascot.js?v=5.34"></script>
+  <script src="share.js?v=5.34"></script>
+  <script src="app.js?v=5.34"></script>
 </body>
 </html>
